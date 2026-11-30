@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Queue Dialer</string>
+
+    <string name="eyebrow">Call Sheet</string>
+    <string name="load_contacts_hint">Import contacts from your phone, upload a spreadsheet (XLSX, XLS, CSV), or build the queue manually.</string>
+    <string name="import_from_contacts">Import from phone contacts</string>
+    <string name="upload_spreadsheet">Choose or drop a spreadsheet file</string>
+    <string name="spreadsheet_formats">XLSX · XLS · CSV</string>
+    <string name="skip_manual">Skip — build queue manually</string>
+    <string name="select_recipients">Select recipients</string>
+    <string name="search_contacts">Search by name or number…</string>
+    <string name="create_queue">Create queue</string>
+    <string name="current_call">Current call</string>
+    <string name="queue_board">Queue board</string>
+    <string name="call_now">📞 Manual dial</string>
+    <string name="auto_dial">📲 Auto dial (direct)</string>
+    <string name="redial">Didn\'t connect? Redial</string>
+    <string name="notes_hint">Objections, callback time, context…</string>
+    <string name="undo_last">Undo last</string>
+    <string name="skip_contact">Skip contact</string>
+    <string name="log_outcome">Log outcome &amp; move to next</string>
+    <string name="outcome_answered">✓ Answered</string>
+    <string name="outcome_no_answer">✕ No answer</string>
+    <string name="outcome_voicemail">◐ Voicemail</string>
+    <string name="outcome_callback">↻ Call back</string>
+    <string name="pause_end_session">Pause or end session</string>
+    <string name="full_queue">Full queue</string>
+    <string name="add_number">Add a number</string>
+    <string name="name_label">Name</string>
+    <string name="phone_label">Phone</string>
+    <string name="session_report">Session report</string>
+    <string name="total">Total</string>
+    <string name="logged">Logged</string>
+    <string name="answer_rate">Answer rate</string>
+    <string name="copy">Copy</string>
+    <string name="whatsapp">WhatsApp</string>
+    <string name="download_txt">Download .txt</string>
+    <string name="download_csv">Download .csv</string>
+    <string name="new_session">Start new session</string>
+    <string name="load_contacts">Load contacts</string>
+    <string name="select_all">Select all</string>
+    <string name="clear">Clear</string>
+    <string name="session_options">Session options</string>
+    <string name="session_options_body">Pause the current session or finish the list and view the report.</string>
+    <string name="pause_session">Pause session</string>
+    <string name="resume_session">Resume session</string>
+    <string name="end_list_report">End list &amp; view report</string>
+    <string name="cancel">Cancel</string>
+    <string name="toggle_appearance">Toggle appearance</string>
+    <string name="no_matches">No matches.</string>
+    <string name="queue_empty">Queue is empty — add a number below.</string>
+    <string name="all_logged">All calls logged</string>
+    <string name="no_one_queued">No one queued yet</string>
+    <string name="invalid_phone">Enter a valid phone number (7–15 digits).</string>
+    <string name="duplicate_number">That number is already in the queue.</string>
+    <string name="select_at_least_one">Select at least one contact.</string>
+    <string name="report_copied">Report copied to clipboard.</string>
+    <string name="copy_failed">Could not copy automatically — use a Download option instead.</string>
+    <string name="contacts_unsupported">Your phone doesn\'t support picking contacts directly.\n\nUse spreadsheet import (XLSX/CSV) or add numbers manually instead.</string>
+    <string name="contacts_no_phone">The selected contacts did not include a usable phone number.</string>
+    <string name="contacts_import_failed">Contacts could not be imported. Try spreadsheet import instead.</string>
+    <string name="spreadsheet_unavailable">The spreadsheet reader could not load. Check your connection and refresh.</string>
+    <string name="spreadsheet_empty">The spreadsheet is empty.</string>
+    <string name="spreadsheet_bad">No valid phone numbers found. Column A should be Name, Column B should be Phone.</string>
+    <string name="spreadsheet_error">Could not read that file.</string>
+    <string name="file_read_error">The file could not be read.</string>
+    <string name="new_session_confirm">Start a new session? This clears the current queue and report.</string>
+    <string name="restore_confirm">A previous Queue Dialer session was found. Continue it?</string>
+    <string name="saved_groups">Saved groups</string>
+    <string name="save_group">Save queue as group</string>
+    <string name="group_name">Group name</string>
+    <string name="group_name_hint">e.g. Friday GOTV calls</string>
+    <string name="save">Save</string>
+    <string name="load_group">Load group</string>
+    <string name="delete_group">Delete</string>
+    <string name="empty_group">No saved groups yet.</string>
+    <string name="save_group_body">Give this queue a name so you can reload it later without re-importing.</string>
+    <string name="load_group_body">Pick a saved group to rebuild this queue instantly.</string>
+    <string name="delete_group_confirm">Delete this saved group?</string>
+    <string name="group_saved">Group saved</string>
+    <string name="group_loaded">Group loaded</string>
+    <string name="group_deleted">Group deleted</string>
+    <string name="group_already_saved">A group is already saved for this queue.</string>
+    <string name="report_header">📊 Call Session Report</string>
+    <string name="step_import">Import</string>
+    <string name="step_select">Select</string>
+    <string name="step_call">Call</string>
+
+    <!-- Tab labels -->
+    <string name="tab_upload">Upload</string>
+    <string name="tab_queue">Queue</string>
+    <string name="tab_active">Active</string>
+    <string name="tab_groups">Groups</string>
+    <string name="tab_history">History</string>
+
+    <!-- Groups tab -->
+    <string name="groups_tab_title">Groups</string>
+    <string name="no_saved_groups">No saved groups yet</string>
+    <string name="tap_to_load">Tap to load group</string>
+    <string name="long_press_delete">Long press to delete</string>
+    <string name="save_current_queue">Save current queue as group</string>
+    <!-- Removed duplicate group_name_hint -->
+
+    <!-- History tab -->
+    <string name="history_tab_title">History</string>
+    <string name="no_history">No call history yet</string>
+    <string name="session_label_prefix">Session </string>
+    <string name="tap_to_recall">Tap to recall session</string>
+    <string name="edit_session">Edit session</string>
+    <string name="delete_session">Delete session</string>
+    <string name="rename_session">Rename</string>
+    <string name="recall_session">Recall into queue</string>
+    <string name="session_recalled">Session recalled into queue</string>
+    <string name="session_renamed">Session renamed</string>
+    <string name="session_deleted">Session deleted</string>
+    <string name="outcome_edited">Outcome updated</string>
+    <string name="note_edited">Note updated</string>
+    <string name="hide_outcomes">Hide outcomes</string>
+
+    <!-- Common -->
+    <string name="delete">Delete</string>
+</resources>

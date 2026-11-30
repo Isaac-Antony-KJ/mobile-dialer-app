@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- ===== Not Boring Weather-inspired palette — warm, personality-driven ===== -->
+    <!-- Dark theme: Deep warm base, terracotta accent, warm neutrals -->
+    <color name="bg_primary">#1A1612</color>
+    <color name="bg_secondary">#241E19</color>
+    <color name="bg_tertiary">#2D2620</color>
+    <color name="fg_primary">#FDF8F3</color>
+    <color name="fg_secondary">#C4B8AA</color>
+    <color name="fg_tertiary">#8A7E72</color>
+    <color name="accent">#E8A87C</color>
+    <color name="accent_light">#F0C4A8</color>
+    <color name="accent_dark">#D46B3C</color>
+    <color name="accent_container">#4A2E1F</color>
+    <color name="on_accent">#1A1612</color>
+    <color name="on_accent_container">#FDF8F3</color>
+
+    <!-- Semantic outcome colors (warm, cohesive - adjusted for dark) -->
+    <color name="outcome_answered">#4ADE80</color>
+    <color name="outcome_noanswer">#F87171</color>
+    <color name="outcome_voicemail">#60A5FA</color>
+    <color name="outcome_callback">#FBBF24</color>
+    <color name="outcome_skipped">#A8A29E</color>
+
+    <!-- Board states (dark) -->
+    <color name="board_idle">#2D2620</color>
+    <color name="board_current">#E8A87C</color>
+    <color name="board_done_answered">#1A3A2E</color>
+    <color name="board_done_noanswer">#3D1A1A</color>
+    <color name="board_done_voicemail">#1A2A3D</color>
+    <color name="board_done_callback">#3D331A</color>
+    <color name="board_done_skipped">#2D2620</color>
+
+    <!-- Surface & outline -->
+    <color name="surface">#1F1A16</color>
+    <color name="surface_variant">#2D2620</color>
+    <color name="surface_container">#362E27</color>
+    <color name="outline">#5C5248</color>
+    <color name="outline_variant">#3D362E</color>
+
+    <!-- Overlay scrim -->
+    <color name="scrim">#000000</color>
+
+    <!-- Navigation -->
+    <color name="nav_active">#E8A87C</color>
+    <color name="nav_inactive">#8A7E72</color>
+
+    <!-- Theme button slate (used in Java via R.color.queue_*) -->
+    <color name="queue_slate_light">#5C5248</color>
+    <color name="queue_slate_dark">#C4B8AA</color>
+
+    <!-- Java-side semantic aliases (kept in sync with names above) -->
+    <color name="queue_outcome_answered">@color/outcome_answered</color>
+    <color name="queue_outcome_noanswer">@color/outcome_noanswer</color>
+    <color name="queue_outcome_voicemail">@color/outcome_voicemail</color>
+    <color name="queue_outcome_callback">@color/outcome_callback</color>
+    <color name="queue_outcome_skipped">@color/outcome_skipped</color>
+    <color name="queue_board_idle">@color/board_idle</color>
+    <color name="queue_board_current">@color/board_current</color>
+    <color name="queue_muted">@color/fg_tertiary</color>
+    <color name="queue_text_primary">@color/fg_primary</color>
+
+    </resources>
