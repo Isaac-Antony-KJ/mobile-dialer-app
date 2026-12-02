@@ -4,7 +4,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:padding="@dimen/padding_screen"
+    android:padding="@dimen/card_padding"
     android:background="?android:colorBackground"
     android:fitsSystemWindows="true">
 
@@ -27,8 +27,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/eyebrow"
-                android:textSize="10.5sp"
-                android:textStyle="bold"
+                style="@style/TextAppearance.Signal.LabelMedium"
                 android:textColor="?attr/colorOnSurfaceVariant"
                 android:letterSpacing="0.14" />
             <TextView
@@ -36,9 +35,8 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/app_name"
-                android:textSize="19sp"
-                android:textStyle="bold"
-                android:textColor="?attr/colorOnBackground" />
+                style="@style/TextAppearance.Signal.HeadlineSmall"
+                android:textColor="?attr/colorOnSurface" />
         </LinearLayout>
 
         <LinearLayout
@@ -54,7 +52,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:visibility="gone"
-                app:cardCornerRadius="999dp"
+                app:cardCornerRadius="@dimen/radius_full"
                 app:cardBackgroundColor="?attr/colorSurfaceVariant"
                 android:clickable="true"
                 android:focusable="true"
@@ -82,8 +80,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="00:00"
-                        android:textSize="12sp"
-                        android:textStyle="bold"
+                        style="@style/TextAppearance.Signal.LabelMedium"
                         android:textColor="?attr/colorOnSurfaceVariant"
                         android:fontFamily="monospace" />
                 </LinearLayout>
@@ -93,7 +90,7 @@
                 android:id="@+id/theme_btn"
                 android:layout_width="34dp"
                 android:layout_height="34dp"
-                app:cardCornerRadius="50dp"
+                app:cardCornerRadius="@dimen/radius_full"
                 app:cardBackgroundColor="?attr/colorSurface"
                 android:clickable="true"
                 android:focusable="true"
@@ -104,7 +101,7 @@
                     android:layout_height="34dp"
                     android:gravity="center"
                     android:text="◐"
-                    android:textSize="14sp"
+                    android:textSize="@dimen/text_body_medium"
                     android:textColor="?attr/colorOnSurface" />
             </com.google.android.material.card.MaterialCardView>
 
@@ -128,9 +125,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="@string/step_import"
-            android:textSize="10.5sp"
-            android:textStyle="bold"
+            style="@style/TextAppearance.Signal.LabelMedium"
             android:textColor="?attr/colorOnSurfaceVariant"
             android:letterSpacing="0.05" />
 
@@ -145,9 +140,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="@string/step_select"
-            android:textSize="10.5sp"
-            android:textStyle="bold"
+            style="@style/TextAppearance.Signal.LabelMedium"
             android:textColor="?attr/colorOnSurfaceVariant"
             android:letterSpacing="0.05" />
 
@@ -162,9 +155,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="@string/step_call"
-            android:textSize="10.5sp"
-            android:textStyle="bold"
+            style="@style/TextAppearance.Signal.LabelMedium"
             android:textColor="?attr/colorOnSurfaceVariant"
             android:letterSpacing="0.05" />
     </LinearLayout>
@@ -185,6 +176,6 @@
         android:background="?attr/colorSurface"
         app:itemIconTint="@color/bottom_nav_item_tint"
         app:itemTextColor="@color/bottom_nav_item_tint"
-        app:itemActiveIndicatorStyle="@style/Widget.Material3.BottomNavigationView.ActiveIndicator" />
+        app:itemActiveIndicatorStyle="@style/Widget.Signal.NavigationBar.Indicator" />
 
 </LinearLayout>

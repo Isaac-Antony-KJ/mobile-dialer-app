@@ -13,12 +13,12 @@
     <dimen name="space_12">48dp</dimen>
     <dimen name="space_16">64dp</dimen>
 
-    <!-- ===== Corner Radius Scale ===== -->
+    <!-- ===== Corner Radius Scale (Signal spec: small 12, medium 20, large 28) ===== -->
     <dimen name="radius_xs">4dp</dimen>
-    <dimen name="radius_sm">8dp</dimen>
-    <dimen name="radius_md">12dp</dimen>
-    <dimen name="radius_lg">16dp</dimen>
-    <dimen name="radius_xl">24dp</dimen>
+    <dimen name="radius_sm">12dp</dimen>
+    <dimen name="radius_md">20dp</dimen>
+    <dimen name="radius_lg">28dp</dimen>
+    <dimen name="radius_xl">32dp</dimen>
     <dimen name="radius_full">9999dp</dimen>
     <dimen name="radius_pill">9999dp</dimen>
 
@@ -45,13 +45,13 @@
 
     <!-- ===== Typography Scale ===== -->
     <dimen name="text_display_large">57sp</dimen>
-    <dimen name="text_display_medium">45sp</dimen>
+    <dimen name="text_display_medium">32sp</dimen>
     <dimen name="text_display_small">36sp</dimen>
     <dimen name="text_headline_large">32sp</dimen>
     <dimen name="text_headline_medium">28sp</dimen>
-    <dimen name="text_headline_small">24sp</dimen>
+    <dimen name="text_headline_small">22sp</dimen>
     <dimen name="text_title_large">22sp</dimen>
-    <dimen name="text_title_medium">16sp</dimen>
+    <dimen name="text_title_medium">17sp</dimen>
     <dimen name="text_title_small">14sp</dimen>
     <dimen name="text_body_large">16sp</dimen>
     <dimen name="text_body_medium">14sp</dimen>
@@ -60,23 +60,40 @@
     <dimen name="text_label_medium">12sp</dimen>
     <dimen name="text_label_small">11sp</dimen>
 
+    <!-- Line heights (matching Material 3 spec approximately) -->
+    <dimen name="text_display_large_line">64sp</dimen>
+    <dimen name="text_display_medium_line">40sp</dimen>
+    <dimen name="text_display_small_line">44sp</dimen>
+    <dimen name="text_headline_large_line">40sp</dimen>
+    <dimen name="text_headline_medium_line">36sp</dimen>
+    <dimen name="text_headline_small_line">28sp</dimen>
+    <dimen name="text_title_large_line">28sp</dimen>
+    <dimen name="text_title_medium_line">24sp</dimen>
+    <dimen name="text_title_small_line">20sp</dimen>
+    <dimen name="text_body_large_line">24sp</dimen>
+    <dimen name="text_body_medium_line">20sp</dimen>
+    <dimen name="text_body_small_line">16sp</dimen>
+    <dimen name="text_label_large_line">20sp</dimen>
+    <dimen name="text_label_medium_line">16sp</dimen>
+    <dimen name="text_label_small_line">16sp</dimen>
+
     <!-- ===== Layout Dimensions ===== -->
     <dimen name="card_padding">20dp</dimen>
     <dimen name="card_padding_sm">16dp</dimen>
-    <dimen name="screen_margin">20dp</dimen>
-    <dimen name="padding_screen">20dp</dimen>
+    <dimen name="screen_margin">16dp</dimen>
+    <dimen name="padding_screen">16dp</dimen>
     <dimen name="section_spacing">32dp</dimen>
     <dimen name="item_spacing">12dp</dimen>
 
     <!-- ===== Active Call Specific ===== -->
-    <dimen name="hero_avatar_size">120dp</dimen>
+    <dimen name="hero_avatar_size">96dp</dimen>
     <dimen name="hero_avatar_size_collapsed">60dp</dimen>
     <dimen name="fab_size">64dp</dimen>
     <dimen name="bottom_bar_height">88dp</dimen>
     <dimen name="bottom_bar_height_compact">72dp</dimen>
 
     <!-- ===== Animation Durations ===== -->
-    <integer name="anim_fast">120</integer>
+    <integer name="anim_fast">150</integer>
     <integer name="anim_medium">200</integer>
     <integer name="anim_slow">300</integer>
     <integer name="anim_spring">400</integer>

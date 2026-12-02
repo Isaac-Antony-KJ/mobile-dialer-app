@@ -1,38 +1,132 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- ===== Material3 Theme - Light ===== -->
-    <style name="Theme.QueueDialer" parent="Theme.Material3.DayNight.NoActionBar">
-        <item name="colorPrimary">@color/accent</item>
-        <item name="colorOnPrimary">@color/on_accent</item>
-        <item name="colorPrimaryContainer">@color/accent_container</item>
-        <item name="colorOnPrimaryContainer">@color/on_accent_container</item>
-        <item name="colorSecondary">@color/accent</item>
-        <item name="colorOnSecondary">@color/on_accent</item>
-        <item name="colorSecondaryContainer">@color/accent_container</item>
-        <item name="colorOnSecondaryContainer">@color/on_accent_container</item>
-        <item name="colorTertiary">@color/outcome_voicemail</item>
-        <item name="colorOnTertiary">#FFFFFF</item>
-        <item name="colorTertiaryContainer">#E8F0FA</item>
-        <item name="colorOnTertiaryContainer">#1A3A5C</item>
-        <item name="colorError">@color/outcome_noanswer</item>
-        <item name="colorOnError">#FFFFFF</item>
-        <item name="colorErrorContainer">@color/board_done_noanswer</item>
-        <item name="colorOnErrorContainer">#5C1A14</item>
-        <item name="colorSurface">@color/surface</item>
-        <item name="colorOnSurface">@color/fg_primary</item>
-        <item name="colorSurfaceVariant">@color/surface_variant</item>
-        <item name="colorOnSurfaceVariant">@color/fg_secondary</item>
-        <item name="colorOutline">@color/outline</item>
-        <item name="colorOutlineVariant">@color/outline_variant</item>
-        <item name="colorSurfaceContainerLow">@color/bg_secondary</item>
-        <item name="colorSurfaceContainer">@color/surface_container</item>
-        <item name="colorSurfaceContainerHigh">@color/bg_tertiary</item>
-        <item name="colorSurfaceContainerHighest">#E3D9CB</item>
-        <item name="colorOnBackground">@color/fg_primary</item>
+    <!-- ===== Signal Theme — Light ===== -->
+    <style name="Theme.QueueDialer" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+        <!-- Primary brand -->
+        <item name="colorPrimary">@color/signal_primary</item>
+        <item name="colorOnPrimary">@color/signal_on_primary</item>
+        <item name="colorPrimaryContainer">@color/signal_primary_container</item>
+        <item name="colorOnPrimaryContainer">@color/signal_on_primary_container</item>
+
+        <!-- Secondary -->
+        <item name="colorSecondary">@color/signal_secondary</item>
+        <item name="colorOnSecondary">@color/signal_on_secondary</item>
+        <item name="colorSecondaryContainer">@color/signal_secondary_container</item>
+        <item name="colorOnSecondaryContainer">@color/signal_on_secondary_container</item>
+
+        <!-- Tertiary -->
+        <item name="colorTertiary">@color/signal_tertiary</item>
+        <item name="colorOnTertiary">@color/signal_on_tertiary</item>
+        <item name="colorTertiaryContainer">@color/signal_tertiary_container</item>
+        <item name="colorOnTertiaryContainer">@color/signal_on_tertiary_container</item>
+
+        <!-- Error -->
+        <item name="colorError">@color/signal_error</item>
+        <item name="colorOnError">@color/signal_on_error</item>
+        <item name="colorErrorContainer">@color/signal_error_container</item>
+        <item name="colorOnErrorContainer">@color/signal_on_error_container</item>
+
+        <!-- Surface / Background -->
+        <item name="colorSurface">@color/signal_surface</item>
+        <item name="colorOnSurface">@color/signal_on_surface</item>
+        <item name="colorSurfaceVariant">@color/signal_surface_variant</item>
+        <item name="colorOnSurfaceVariant">@color/signal_on_surface_variant</item>
+
+        <item name="colorSurfaceContainerLow">@color/signal_surface_container_low</item>
+        <item name="colorSurfaceContainer">@color/signal_surface_container</item>
+        <item name="colorSurfaceContainerHigh">@color/signal_surface_container_high</item>
+        <item name="colorSurfaceContainerHighest">@color/signal_surface_container_highest</item>
+
+        <!-- Outline -->
+        <item name="colorOutline">@color/signal_outline</item>
+        <item name="colorOutlineVariant">@color/signal_outline_variant</item>
+
+        <!-- Background - use platform windowBackground for MaterialComponents compatibility -->
+        <item name="android:windowBackground">@color/signal_background</item>
+
+        <!-- System bars (edge-to-edge) -->
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:windowLightNavigationBar">true</item>
         <item name="android:windowDrawsSystemBarBackgrounds">true</item>
+
+        <!-- Shape appearance -->
+        <item name="shapeAppearanceSmallComponent">@style/ShapeAppearance.Signal.Small</item>
+        <item name="shapeAppearanceMediumComponent">@style/ShapeAppearance.Signal.Medium</item>
+        <item name="shapeAppearanceLargeComponent">@style/ShapeAppearance.Signal.Large</item>
+
+        <!-- Typography -->
+        <item name="textAppearanceHeadlineSmall">@style/TextAppearance.Signal.HeadlineSmall</item>
+        <item name="textAppearanceTitleMedium">@style/TextAppearance.Signal.TitleMedium</item>
+        <item name="textAppearanceBodyLarge">@style/TextAppearance.Signal.BodyLarge</item>
+        <item name="textAppearanceBodyMedium">@style/TextAppearance.Signal.BodyMedium</item>
+        <item name="textAppearanceLabelLarge">@style/TextAppearance.Signal.LabelLarge</item>
+        <item name="textAppearanceLabelMedium">@style/TextAppearance.Signal.LabelMedium</item>
+
+        <!-- Button styles -->
+        <item name="materialButtonStyle">@style/Widget.Signal.Button.Filled</item>
+        <item name="materialButtonOutlinedStyle">@style/Widget.Signal.Button.Outlined</item>
+
+        <!-- FAB -->
+        <item name="floatingActionButtonStyle">@style/Widget.Signal.FAB</item>
+
+        <!-- Card -->
+        <item name="cardViewStyle">@style/Widget.Signal.Card</item>
+
+        <!-- Chip -->
+        <item name="chipStyle">@style/Widget.Signal.Chip</item>
+
+        <!-- Text field -->
+        <item name="textInputStyle">@style/Widget.Signal.TextInput</item>
+
+        <!-- Dialog -->
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.Signal.MaterialAlertDialog</item>
+        <item name="bottomSheetDialogTheme">@style/ThemeOverlay.Signal.BottomSheetDialog</item>
+
+        <!-- Navigation -->
+        <item name="bottomNavigationStyle">@style/Widget.Signal.NavigationBar</item>
     </style>
+
+    <!-- ===== Shape Appearances ===== -->
+    <style name="ShapeAppearance.Signal.Small" parent="ShapeAppearance.MaterialComponents.SmallComponent">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">@dimen/radius_sm</item>
+    </style>
+
+    <style name="ShapeAppearance.Signal.Medium" parent="ShapeAppearance.MaterialComponents.MediumComponent">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">@dimen/radius_md</item>
+    </style>
+
+    <style name="ShapeAppearance.Signal.Large" parent="ShapeAppearance.MaterialComponents.LargeComponent">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">@dimen/radius_lg</item>
+    </style>
+
+    <style name="ShapeAppearance.Signal.BottomSheet" parent="ShapeAppearance.MaterialComponents.LargeComponent">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSizeTopLeft">@dimen/radius_xl</item>
+        <item name="cornerSizeTopRight">@dimen/radius_xl</item>
+        <item name="cornerSizeBottomLeft">0dp</item>
+        <item name="cornerSizeBottomRight">0dp</item>
+    </style>
+
+    <style name="ShapeAppearance.Signal.Dialog" parent="ShapeAppearance.MaterialComponents.LargeComponent">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">@dimen/radius_xl</item>
+    </style>
+
+    <style name="ShapeAppearance.Signal.FullRound" parent="ShapeAppearance.MaterialComponents.SmallComponent">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">50%</item>
+    </style>
+
+    <style name="ShapeAppearance.Signal.Pill" parent="ShapeAppearance.MaterialComponents.SmallComponent">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">9999dp</item>
+    </style>
+
+    <!-- Legacy alias for existing layouts -->
+    <style name="ShapeAppearance.Circle" parent="ShapeAppearance.Signal.FullRound" />
 </resources>

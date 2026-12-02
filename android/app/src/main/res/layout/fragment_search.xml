@@ -10,16 +10,15 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="20dp">
+        android:padding="@dimen/card_padding">
 
         <TextView
             android:id="@+id/search_title"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="@string/select_recipients"
-            android:textSize="15.5sp"
-            android:textStyle="bold"
-            android:textColor="?attr/colorOnBackground"
+            style="@style/TextAppearance.Signal.TitleMedium"
+            android:textColor="?attr/colorOnSurface"
             android:layout_marginBottom="14dp" />
 
         <com.google.android.material.textfield.TextInputLayout
@@ -38,7 +37,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:inputType="textPersonName|textAutoCorrect"
-                android:textSize="14sp"
+                style="@style/TextAppearance.Signal.BodyMedium"
                 android:textColor="?attr/colorOnSurface"
                 android:padding="11dp" />
         </com.google.android.material.textfield.TextInputLayout>
@@ -56,9 +55,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="0 selected"
-                android:textSize="11.5sp"
-                android:textStyle="bold"
+                style="@style/TextAppearance.Signal.LabelMedium"
                 android:textColor="?attr/colorOnSurfaceVariant" />
 
             <LinearLayout
@@ -72,8 +69,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/select_all"
-                    android:textSize="11.5sp"
-                    android:textStyle="bold"
+                    style="@style/TextAppearance.Signal.LabelMedium"
                     android:textColor="?attr/colorPrimary"
                     android:clickable="true"
                     android:focusable="true"
@@ -85,8 +81,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/clear"
-                    android:textSize="11.5sp"
-                    android:textStyle="bold"
+                    style="@style/TextAppearance.Signal.LabelMedium"
                     android:textColor="?attr/colorPrimary"
                     android:clickable="true"
                     android:focusable="true"
@@ -99,23 +94,22 @@
             android:id="@+id/master_list"
             android:layout_width="match_parent"
             android:layout_height="0dp"
-            android:layout_weight="1"
-            android:scrollbars="vertical"
-            android:background="?attr/colorSurface"
-            android:clipToOutline="true"
-            android:layout_marginBottom="14dp"
-            android:choiceMode="multipleChoice" />
+            android:layout_weight="1" />
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/create_queue_btn"
+        <FrameLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="@string/create_queue"
-            android:padding="14dp"
-            android:textAllCaps="false"
-            android:textSize="14sp"
-            android:textStyle="bold"
-            android:enabled="false" />
+            android:layout_marginTop="8dp">
 
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/create_queue_btn"
+                style="@style/Widget.QueueDialer.Button.Filled"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/create_queue"
+                android:textSize="@dimen/text_body_medium"
+                android:enabled="false" />
+
+        </FrameLayout>
     </LinearLayout>
 </LinearLayout>

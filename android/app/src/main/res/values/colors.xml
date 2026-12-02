@@ -1,64 +1,124 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- ===== Signal Design System — Light Theme ===== -->
+    <!-- Material 3 colour tokens (mapped to theme attrs in themes.xml) -->
+    <color name="signal_primary">#4F46E5</color>
+    <color name="signal_on_primary">#FFFFFF</color>
+    <color name="signal_primary_container">#E3E6FF</color>
+    <color name="signal_on_primary_container">#1B1A66</color>
 
-    <!-- ===== Not Boring Weather-inspired palette — warm, personality-driven ===== -->
-    <!-- Light theme: Cream base, terracotta accent, warm neutrals -->
-    <color name="bg_primary">#FDF8F3</color>
-    <color name="bg_secondary">#F5EDE3</color>
-    <color name="bg_tertiary">#ECE3D7</color>
-    <color name="fg_primary">#1A1612</color>
-    <color name="fg_secondary">#5C5248</color>
-    <color name="fg_tertiary">#9B8F83</color>
-    <color name="accent">#D46B3C</color>
-    <color name="accent_light">#E8A87C</color>
-    <color name="accent_dark">#B8542E</color>
-    <color name="accent_container">#FFF0E8</color>
-    <color name="on_accent">#FFFFFF</color>
-    <color name="on_accent_container">#4A2414</color>
+    <color name="signal_secondary">#0D9488</color>
+    <color name="signal_on_secondary">#FFFFFF</color>
+    <color name="signal_secondary_container">#CCF3EE</color>
+    <color name="signal_on_secondary_container">#04302B</color>
 
-    <!-- Semantic outcome colors (warm, cohesive) -->
-    <color name="outcome_answered">#2D8C4E</color>
-    <color name="outcome_noanswer">#C44536</color>
-    <color name="outcome_voicemail">#3A7BC8</color>
-    <color name="outcome_callback">#C8962E</color>
-    <color name="outcome_skipped">#7B6E62</color>
+    <color name="signal_tertiary">#7C3AED</color>
+    <color name="signal_on_tertiary">#FFFFFF</color>
+    <color name="signal_tertiary_container">#F3E8FF</color>
+    <color name="signal_on_tertiary_container">#3B1C6B</color>
 
-    <!-- Board states -->
-    <color name="board_idle">#E8DFD4</color>
-    <color name="board_current">#D46B3C</color>
-    <color name="board_done_answered">#D4F4DC</color>
-    <color name="board_done_noanswer">#FCE8E6</color>
-    <color name="board_done_voicemail">#E8F0FA</color>
-    <color name="board_done_callback">#FFF3D4</color>
-    <color name="board_done_skipped">#ECE3D7</color>
+    <color name="signal_background">#F5F7FB</color>
+    <color name="signal_on_background">#0F172A</color>
 
-    <!-- Surface & outline -->
-    <color name="surface">#FFFFFF</color>
-    <color name="surface_variant">#F5EDE3</color>
-    <color name="surface_container">#ECE3D7</color>
-    <color name="outline">#D4C9BB</color>
-    <color name="outline_variant">#E8DFD4</color>
+    <color name="signal_surface">#FFFFFF</color>
+    <color name="signal_on_surface">#0F172A</color>
 
-    <!-- Overlay scrim -->
-    <color name="scrim">#1A1612</color>
+    <color name="signal_surface_variant">#EBEEF6</color>
+    <color name="signal_on_surface_variant">#475569</color>
 
-    <!-- Navigation -->
-    <color name="nav_active">#D46B3C</color>
-    <color name="nav_inactive">#9B8F83</color>
+    <color name="signal_surface_container_low">#F0F3FA</color>
+    <color name="signal_surface_container">#E8ECF6</color>
+    <color name="signal_surface_container_high">#E0E5F1</color>
+    <color name="signal_surface_container_highest">#D8DEF7</color>
 
-    <!-- Theme button slate (used in Java via R.color.queue_*) -->
-    <color name="queue_slate_light">#D4C9BB</color>
-    <color name="queue_slate_dark">#5C5248</color>
+    <color name="signal_outline">#C5CCDD</color>
+    <color name="signal_outline_variant">#D6DCE8</color>
 
-    <!-- Java-side semantic aliases (kept in sync with names above) -->
-    <color name="queue_outcome_answered">@color/outcome_answered</color>
-    <color name="queue_outcome_noanswer">@color/outcome_noanswer</color>
-    <color name="queue_outcome_voicemail">@color/outcome_voicemail</color>
-    <color name="queue_outcome_callback">@color/outcome_callback</color>
-    <color name="queue_outcome_skipped">@color/outcome_skipped</color>
-    <color name="queue_board_idle">@color/board_idle</color>
-    <color name="queue_board_current">@color/board_current</color>
-    <color name="queue_muted">@color/fg_tertiary</color>
-    <color name="queue_text_primary">@color/fg_primary</color>
+    <color name="signal_error">#DC2626</color>
+    <color name="signal_on_error">#FFFFFF</color>
+    <color name="signal_error_container">#FEF2F2</color>
+    <color name="signal_on_error_container">#7F1D1D</color>
 
-    </resources>
+    <!-- Semantic call-state colours (used for buttons, badges, pulse ring) -->
+    <color name="signal_call">#16A34A</color>
+    <color name="signal_call_container">#DCFCE7</color>
+    <color name="signal_on_call_container">#14532D</color>
+
+    <color name="signal_end">#DC2626</color>
+    <color name="signal_end_container">#FEF2F2</color>
+    <color name="signal_on_end_container">#7F1D1D</color>
+
+    <color name="signal_warn">#D97706</color>
+    <color name="signal_warn_container">#FFFBEB</color>
+    <color name="signal_on_warn_container">#78350F</color>
+
+    <color name="signal_info">#0284C7</color>
+    <color name="signal_info_container">#E0F2FE</color>
+    <color name="signal_on_info_container">#164E63</color>
+
+    <!-- Outcome colours (used by 5 outcome buttons, queue chips, report stats, history dots) -->
+    <color name="signal_outcome_answered">#16A34A</color>
+    <color name="signal_outcome_answered_container">#DCFCE7</color>
+    <color name="signal_outcome_voicemail">#0284C7</color>
+    <color name="signal_outcome_voicemail_container">#E0F2FE</color>
+    <color name="signal_outcome_no_answer">#D97706</color>
+    <color name="signal_outcome_no_answer_container">#FFFBEB</color>
+    <color name="signal_outcome_callback">#7C3AED</color>
+    <color name="signal_outcome_callback_container">#F3E8FF</color>
+    <color name="signal_outcome_skipped">#64748B</color>
+    <color name="signal_outcome_skipped_container">#F1F5F9</color>
+    <color name="signal_outcome_pending">@color/signal_outline</color>
+
+    <!-- Legacy aliases (kept for Java references: R.color.queue_outcome_*, queue_board_*, queue_*) -->
+    <color name="queue_outcome_answered">@color/signal_outcome_answered</color>
+    <color name="queue_outcome_noanswer">@color/signal_outcome_no_answer</color>
+    <color name="queue_outcome_voicemail">@color/signal_outcome_voicemail</color>
+    <color name="queue_outcome_callback">@color/signal_outcome_callback</color>
+    <color name="queue_outcome_skipped">@color/signal_outcome_skipped</color>
+    <color name="queue_board_idle">@color/signal_surface_container</color>
+    <color name="queue_board_current">@color/signal_primary</color>
+    <color name="queue_board_done_answered">@color/signal_outcome_answered_container</color>
+    <color name="queue_board_done_noanswer">@color/signal_outcome_no_answer_container</color>
+    <color name="queue_board_done_voicemail">@color/signal_outcome_voicemail_container</color>
+    <color name="queue_board_done_callback">@color/signal_outcome_callback_container</color>
+    <color name="queue_board_done_skipped">@color/signal_outcome_skipped_container</color>
+    <color name="queue_muted">@color/signal_on_surface_variant</color>
+    <color name="queue_text_primary">@color/signal_on_surface</color>
+    <color name="queue_slate_light">@color/signal_outline</color>
+    <color name="queue_slate_dark">@color/signal_on_surface_variant</color>
+
+    <!-- Legacy aliases (used by existing layouts) -->
+    <color name="bg_primary">@color/signal_background</color>
+    <color name="accent">@color/signal_primary</color>
+    <color name="on_accent">@color/signal_on_primary</color>
+    <color name="board_current">@color/signal_primary_container</color>
+
+    <!-- Legacy outcome colors (used by fragment_active_call.xml) -->
+    <color name="outcome_answered">@color/signal_outcome_answered</color>
+    <color name="outcome_noanswer">@color/signal_outcome_no_answer</color>
+    <color name="outcome_voicemail">@color/signal_outcome_voicemail</color>
+    <color name="outcome_callback">@color/signal_outcome_callback</color>
+    <color name="outcome_skipped">@color/signal_outcome_skipped</color>
+
+    <!-- Legacy board_done colors (used by fragment_active_call.xml rippleColor) -->
+    <color name="board_done_answered">@color/signal_outcome_answered_container</color>
+    <color name="board_done_noanswer">@color/signal_outcome_no_answer_container</color>
+    <color name="board_done_voicemail">@color/signal_outcome_voicemail_container</color>
+    <color name="board_done_callback">@color/signal_outcome_callback_container</color>
+    <color name="board_done_skipped">@color/signal_outcome_skipped_container</color>
+
+    <!-- Gradient stops (used in drawable/gradient_*.xml) -->
+    <color name="gradient_brand_start">#4F46E5</color>
+    <color name="gradient_brand_end">#0D9488</color>
+    <color name="gradient_hero_start">#EEF0FF</color>
+    <color name="gradient_hero_end">#E4F7F4</color>
+    <color name="gradient_call_start">#16A34A</color>
+    <color name="gradient_call_end">#059669</color>
+    <color name="gradient_end_start">#DC2626</color>
+    <color name="gradient_end_end">#BE123C</color>
+    <color name="gradient_progress_start">#4F46E5</color>
+    <color name="gradient_progress_end">#2DD4BF</color>
+
+    <!-- Scrim -->
+    <color name="scrim">#000000</color>
+</resources>

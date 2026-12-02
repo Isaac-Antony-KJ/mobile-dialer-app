@@ -1,18 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- ===== Shape Appearances ===== -->
-    <style name="ShapeAppearance.Circle" parent="ShapeAppearance.Material3.Corner.Full">
-        <item name="cornerFamily">rounded</item>
-        <item name="cornerSize">50%</item>
-    </style>
-
-    <style name="ShapeAppearance.Card" parent="ShapeAppearance.Material3.MediumComponent">
-        <item name="cornerFamily">rounded</item>
-        <item name="cornerSize">@dimen/radius_lg</item>
-    </style>
 
     <!-- ===== Card ===== -->
-    <style name="Widget.QueueDialer.Card" parent="Widget.Material3.CardView.Filled">
+    <style name="Widget.Signal.Card" parent="Widget.MaterialComponents.CardView">
         <item name="cardCornerRadius">@dimen/radius_lg</item>
         <item name="cardElevation">@dimen/elevation_1</item>
         <item name="strokeWidth">1dp</item>
@@ -20,25 +10,164 @@
         <item name="cardBackgroundColor">?attr/colorSurface</item>
     </style>
 
-    <!-- ===== Button Styles (Material3) ===== -->
-    <style name="Widget.QueueDialer.Button.Filled" parent="Widget.Material3.Button">
-        <item name="cornerRadius">@dimen/radius_md</item>
-        <item name="android:minHeight">@dimen/touch_target_comfortable</item>
-        <item name="android:insetTop">0dp</item>
-        <item name="android:insetBottom">0dp</item>
+    <!-- Legacy aliases (used by existing layouts) -->
+    <style name="Widget.QueueDialer.Button.Outlined" parent="Widget.Signal.Button.Outlined" />
+    <style name="Widget.QueueDialer.Button.Filled" parent="Widget.Signal.Button.Filled" />
+    <style name="Widget.QueueDialer.Button.Text" parent="Widget.Signal.Button.Text" />
+
+    <style name="Widget.Signal.Card.Elevated" parent="Widget.MaterialComponents.CardView">
+        <item name="cardCornerRadius">@dimen/radius_lg</item>
+        <item name="cardElevation">@dimen/elevation_3</item>
+        <item name="cardBackgroundColor">?attr/colorSurface</item>
     </style>
 
-    <style name="Widget.QueueDialer.Button.Outlined" parent="Widget.Material3.Button.OutlinedButton">
-        <item name="cornerRadius">@dimen/radius_md</item>
-        <item name="android:minHeight">@dimen/touch_target_comfortable</item>
-        <item name="android:insetTop">0dp</item>
-        <item name="android:insetBottom">0dp</item>
+    <style name="Widget.Signal.Card.Hero" parent="Widget.MaterialComponents.CardView">
+        <item name="cardCornerRadius">@dimen/radius_lg</item>
+        <item name="cardElevation">@dimen/elevation_2</item>
+        <item name="cardBackgroundColor">@android:color/transparent</item>
     </style>
 
-    <style name="Widget.QueueDialer.Button.Text" parent="Widget.Material3.Button.TextButton">
-        <item name="cornerRadius">@dimen/radius_md</item>
+    <!-- ===== Button Styles (Material3 via MaterialComponents) ===== -->
+    <style name="Widget.Signal.Button.Filled" parent="Widget.MaterialComponents.Button">
+        <item name="cornerRadius">@dimen/radius_pill</item>
         <item name="android:minHeight">@dimen/touch_target_comfortable</item>
         <item name="android:insetTop">0dp</item>
         <item name="android:insetBottom">0dp</item>
+        <item name="android:textAppearance">@style/TextAppearance.Signal.Button</item>
     </style>
+
+    <style name="Widget.Signal.Button.Filled.Tonal" parent="Widget.MaterialComponents.Button.OutlinedButton">
+        <item name="cornerRadius">@dimen/radius_pill</item>
+        <item name="android:minHeight">@dimen/touch_target_comfortable</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:textAppearance">@style/TextAppearance.Signal.Button</item>
+        <item name="backgroundTint">?attr/colorSecondaryContainer</item>
+        <item name="android:textColor">?attr/colorOnSecondaryContainer</item>
+    </style>
+
+    <style name="Widget.Signal.Button.Outlined" parent="Widget.MaterialComponents.Button.OutlinedButton">
+        <item name="cornerRadius">@dimen/radius_pill</item>
+        <item name="android:minHeight">@dimen/touch_target_comfortable</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:textAppearance">@style/TextAppearance.Signal.Button</item>
+    </style>
+
+    <style name="Widget.Signal.Button.Text" parent="Widget.MaterialComponents.Button.TextButton">
+        <item name="cornerRadius">@dimen/radius_pill</item>
+        <item name="android:minHeight">@dimen/touch_target_comfortable</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:textAppearance">@style/TextAppearance.Signal.Button</item>
+    </style>
+
+    <!-- Call action buttons (gradient backgrounds) -->
+    <style name="Widget.Signal.Button.Call" parent="Widget.MaterialComponents.Button">
+        <item name="cornerRadius">@dimen/radius_pill</item>
+        <item name="android:minHeight">@dimen/touch_target_comfortable</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:background">@drawable/gradient_call</item>
+        <item name="android:textColor">@color/signal_on_primary</item>
+        <item name="android:textAppearance">@style/TextAppearance.Signal.Button</item>
+    </style>
+
+    <style name="Widget.Signal.Button.End" parent="Widget.MaterialComponents.Button">
+        <item name="cornerRadius">@dimen/radius_pill</item>
+        <item name="android:minHeight">@dimen/touch_target_comfortable</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:background">@drawable/gradient_end</item>
+        <item name="android:textColor">@color/signal_on_primary</item>
+        <item name="android:textAppearance">@style/TextAppearance.Signal.Button</item>
+    </style>
+
+    <!-- Outcome buttons (tonal) -->
+    <style name="Widget.Signal.Button.Outcome" parent="Widget.MaterialComponents.Button.OutlinedButton">
+        <item name="cornerRadius">@dimen/radius_md</item>
+        <item name="android:minHeight">56dp</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:textAppearance">@style/TextAppearance.Signal.LabelLarge</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="backgroundTint">?attr/colorSecondaryContainer</item>
+        <item name="android:textColor">?attr/colorOnSecondaryContainer</item>
+    </style>
+
+    <!-- ===== FAB ===== -->
+    <style name="Widget.Signal.FAB" parent="Widget.MaterialComponents.FloatingActionButton">
+        <item name="cornerRadius">@dimen/radius_md</item>
+        <item name="backgroundTint">@color/signal_primary</item>
+        <item name="rippleColor">?attr/colorPrimaryContainer</item>
+    </style>
+
+    <!-- ===== Chip ===== -->
+    <style name="Widget.Signal.Chip" parent="Widget.MaterialComponents.Chip.Entry">
+        <item name="chipCornerRadius">@dimen/radius_pill</item>
+        <item name="chipBackgroundColor">?attr/colorSurfaceContainer</item>
+        <item name="android:textAppearance">@style/TextAppearance.Signal.LabelMedium</item>
+        <item name="checkedIconTint">?attr/colorOnPrimary</item>
+        <item name="chipStrokeWidth">1dp</item>
+        <item name="chipStrokeColor">?attr/colorOutlineVariant</item>
+    </style>
+
+    <style name="Widget.Signal.Chip.Outcome" parent="Widget.MaterialComponents.Chip.Choice">
+        <item name="chipCornerRadius">@dimen/radius_pill</item>
+        <item name="chipBackgroundColor">@color/signal_surface_container</item>
+        <item name="android:textAppearance">@style/TextAppearance.Signal.LabelMedium</item>
+        <item name="checkedIconTint">?attr/colorOnPrimary</item>
+        <item name="chipStrokeWidth">0dp</item>
+    </style>
+
+    <!-- ===== Text Input ===== -->
+    <style name="Widget.Signal.TextInput" parent="Widget.MaterialComponents.TextInputLayout.FilledBox">
+        <item name="boxCornerRadiusTopStart">@dimen/radius_sm</item>
+        <item name="boxCornerRadiusTopEnd">@dimen/radius_sm</item>
+        <item name="boxCornerRadiusBottomStart">@dimen/radius_sm</item>
+        <item name="boxCornerRadiusBottomEnd">@dimen/radius_sm</item>
+        <item name="boxStrokeWidth">1dp</item>
+        <item name="boxStrokeWidthFocused">2dp</item>
+        <item name="boxStrokeColor">?attr/colorOutline</item>
+        <item name="boxBackgroundColor">?attr/colorSurfaceContainerLow</item>
+        <item name="hintTextAppearance">@style/TextAppearance.Signal.BodyMedium</item>
+        <item name="placeholderTextAppearance">@style/TextAppearance.Signal.BodyMedium</item>
+    </style>
+
+    <!-- ===== Navigation Bar ===== -->
+    <style name="Widget.Signal.NavigationBar" parent="Widget.MaterialComponents.BottomNavigationView">
+        <item name="itemIconTint">@color/signal_nav_icon_tint</item>
+        <item name="itemTextAppearanceActive">@style/TextAppearance.Signal.LabelMedium</item>
+        <item name="itemTextAppearanceInactive">@style/TextAppearance.Signal.LabelMedium</item>
+        <item name="backgroundTint">?attr/colorSurface</item>
+    </style>
+
+    <style name="Widget.Signal.NavigationBar.Indicator" parent="">
+        <item name="android:background">@drawable/bg_nav_active_indicator</item>
+    </style>
+
+    <!-- ===== Dialog Overlays ===== -->
+    <style name="ThemeOverlay.Signal.MaterialAlertDialog" parent="ThemeOverlay.MaterialComponents.MaterialAlertDialog">
+        <item name="shapeAppearanceOverlay">@style/ShapeAppearance.Signal.Dialog</item>
+        <item name="colorSurface">?attr/colorSurface</item>
+        <item name="colorOnSurface">?attr/colorOnSurface</item>
+        <item name="buttonBarPositiveButtonStyle">@style/Widget.Signal.Button.Text</item>
+        <item name="buttonBarNegativeButtonStyle">@style/Widget.Signal.Button.Text</item>
+        <item name="buttonBarNeutralButtonStyle">@style/Widget.Signal.Button.Text</item>
+    </style>
+
+    <style name="ThemeOverlay.Signal.BottomSheetDialog" parent="ThemeOverlay.MaterialComponents.BottomSheetDialog">
+        <item name="shapeAppearanceOverlay">@style/ShapeAppearance.Signal.BottomSheet</item>
+        <item name="colorSurface">?attr/colorSurface</item>
+        <item name="colorOnSurface">?attr/colorOnSurface</item>
+    </style>
+
+    <!-- ===== Navigation icon tint (selector) ===== -->
+    <color name="signal_nav_icon_tint">
+        <selector xmlns:android="http://schemas.android.com/apk/res/android">
+            <item android:state_checked="true" android:color="?attr/colorPrimary" />
+            <item android:color="?attr/colorOnSurfaceVariant" />
+        </selector>
+    </color>
+
 </resources>
