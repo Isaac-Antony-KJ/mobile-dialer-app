@@ -103,9 +103,9 @@ Full dark mode is supported via `Theme.MaterialComponents.DayNight.NoActionBar`.
 
 ## Screenshots
 
-| Upload | Queue | Active Call | Groups | History |
+| Import | Queue | Active Call | Groups | History |
 |---|---|---|---|---|
-| ![Upload](screenshots/01_home_screen.png) | ![Queue](screenshots/03_queue_screen.png) | ![Active](screenshots/06_active_call_screen.png) | ![Groups](screenshots/04_history_screen.png) | ![History](screenshots/04_history_screen.png) |
+| ![Import](screenshots/05_upload_screen.png) | ![Queue](screenshots/03_queue_screen.png) | ![Active](screenshots/06_active_call_screen.png) | ![Groups](screenshots/04_history_screen.png) | ![History](screenshots/04_history_screen.png) |
 
 ---
 
