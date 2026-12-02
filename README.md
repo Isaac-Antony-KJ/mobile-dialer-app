@@ -123,3 +123,9 @@ The debug APK installs to `com.example.dialer.debug`. Required permissions are g
 ## License
 
 MIT
+
+---
+
+## Design System
+
+See [THEMES.md](THEMES.md) for the full design system documentation — colour tokens (light + dark), typography scale, spacing/radius/elevation grids, component styles, iconography, and shape appearances.
