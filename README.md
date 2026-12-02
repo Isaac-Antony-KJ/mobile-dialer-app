@@ -6,7 +6,47 @@ A focused Android calling tool built for high-volume outreach — import a conta
 
 ---
 
-## Overview
+## Screenshots
+
+| Import | Queue | Active Call | Groups | History |
+|---|---|---|---|---|
+| ![Import](screenshots/05_upload_screen.png) | ![Queue](screenshots/03_queue_screen.png) | ![Active](screenshots/06_active_call_screen.png) | ![Groups](screenshots/04_history_screen.png) | ![History](screenshots/04_history_screen.png) |
+
+---
+
+## App Tour
+
+### 📤 Upload Tab — Get Your List In
+
+Import contacts from your phone, drop a spreadsheet file (`.xlsx`, `.xls`, `.csv`), or type numbers in manually. Column A = Name, Column B = Phone — that's all the parser needs.
+
+### 🔢 Queue Tab — Review Before You Dial
+
+See every number lined up in order. Remove, reorder, or clear the whole list. Once you're satisfied, save it as a named **Group** so you never have to re-import.
+
+### 📞 Active Call Tab — Work the Line
+
+Tap **Auto dial** and the next queued contact gets called automatically. When done, log one of five outcomes:
+
+- ✓ Answered
+- ✕ No answer
+- ◐ Voicemail
+- ↻ Callback scheduled
+- – Skipped
+
+Add free-text notes per contact, redial if it didn't connect, or undo your last action. The session timer runs across the top until you wrap up.
+
+### 👥 Groups Tab — Reuse What Works
+
+Save any queue with a name (e.g. *Friday GOTV calls*) and load it instantly next time. Long press to delete; single tap to recall.
+
+### 📜 History Tab — See Where You Stood
+
+Every past session lives here with answer-rate stats and outcome breakdowns. Tap a session to edit notes, adjust outcomes, or **recall** it back into the queue for another run. Export the report as `.txt` or `.csv` or copy it straight to clipboard.
+
+---
+
+## Design System
 
 Queue Dialer turns any spreadsheet or address book into a structured calling campaign. Load contacts once, save recurring groups for quick recall, and get detailed session reports after every batch. Designed with a Signal-inspired Material You palette and typography system for a clean, distraction-free interface.
 
