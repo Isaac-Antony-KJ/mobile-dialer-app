@@ -30,13 +30,14 @@ public final class SessionStore {
     }
 
     public void save(List<QueueItem> queue, int currentIndex, long elapsedBeforePause,
-                     List<UndoEntry> history) {
+                     List<UndoEntry> history, boolean isBiometricLocked) {
         StringWriter sw = new StringWriter();
         JsonWriter w = new JsonWriter(sw);
         try {
             w.beginObject();
             w.name("currentIndex").value(currentIndex);
             w.name("elapsedBeforePause").value(elapsedBeforePause);
+            w.name("biometricLocked").value(isBiometricLocked);
             w.name("history").beginArray();
             for (UndoEntry u : history) {
                 w.beginObject();
@@ -70,6 +71,7 @@ public final class SessionStore {
         public int currentIndex;
         public long elapsedBeforePause;
         public List<UndoEntry> history;
+        public boolean isBiometricLocked = false;
     }
 
     public Saved load() {
@@ -85,6 +87,7 @@ public final class SessionStore {
                 String n = jr.nextName();
                 if (n.equals("currentIndex")) s.currentIndex = (int) jr.nextLong();
                 else if (n.equals("elapsedBeforePause")) s.elapsedBeforePause = jr.nextLong();
+                else if (n.equals("biometricLocked")) s.isBiometricLocked = jr.nextBoolean();
                 else if (n.equals("history")) {
                     jr.beginArray();
                     while (jr.hasNext()) {

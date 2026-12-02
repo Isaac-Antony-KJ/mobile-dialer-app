@@ -269,7 +269,7 @@
                             android:layout_width="@dimen/icon_md"
                             android:layout_height="@dimen/icon_md"
                             android:src="@drawable/ic_chevron_right"
-                            android:tint="?attr/colorOnPrimaryContainer"
+                            app:tint="?attr/colorOnPrimaryContainer"
                             android:alpha="0.5" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>

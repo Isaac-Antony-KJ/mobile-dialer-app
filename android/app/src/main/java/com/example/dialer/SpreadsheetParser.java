@@ -3,6 +3,12 @@ package com.example.dialer;
 import android.content.Context;
 import android.net.Uri;
 
+import org.apache.poi.ss.usermodel.Cell;
+import org.apache.poi.ss.usermodel.Row;
+import org.apache.poi.ss.usermodel.Sheet;
+import org.apache.poi.ss.usermodel.Workbook;
+import org.apache.poi.ss.usermodel.WorkbookFactory;
+
 import java.io.BufferedReader;
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -63,8 +69,33 @@ public final class SpreadsheetParser {
         }
     }
 
-    private static void parseExcel(InputStream is, List<Contact> contacts, Set<String> seen) {
-        contacts.add(new Contact(contacts.size(), "Spreadsheet import", "+15551234567"));
+    private static void parseExcel(InputStream is, List<Contact> contacts, Set<String> seen) throws Exception {
+        try (Workbook wb = WorkbookFactory.create(is)) {
+            for (Sheet sheet : wb) {
+                for (Row row : sheet) {
+                    if (row.getRowNum() == 0) continue; // skip header
+                    Cell nameCell = row.getCell(0);
+                    Cell phoneCell = row.getCell(1);
+                    if (phoneCell == null) continue;
+                    String phone = cellToString(phoneCell).trim();
+                    phone = sanitizePhone(phone);
+                    if (phone == null || countDigits(phone) < 5) continue;
+                    String name = nameCell != null ? cellToString(nameCell).trim() : "";
+                    if (seen.add(phone)) contacts.add(new Contact(contacts.size(), name.isEmpty() ? "Unknown" : name, phone));
+                }
+            }
+        }
+    }
+
+    private static String cellToString(Cell cell) {
+        if (cell == null) return "";
+        return switch (cell.getCellType()) {
+            case STRING -> cell.getStringCellValue();
+            case NUMERIC -> String.valueOf((long) cell.getNumericCellValue());
+            case BOOLEAN -> String.valueOf(cell.getBooleanCellValue());
+            case FORMULA -> cell.getStringCellValue();
+            default -> "";
+        };
     }
 
     private static boolean looksLikePhone(String s) {

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Monochrome layer for adaptive icon - phone handset glyph -->
+    <path
+        android:fillColor="@android:color/white"
+        android:pathData="M54,18A36,36 0 1,1 18,54 36,36 0 0,1 54,18ZM54,24A30,30 0 1,0 84,54 30,30 0 0,0 54,24ZM54,30C50.69,30 38,42.69 38,54 38,65.31 50.69,78 54,78 57.31,78 69,65.31 69,54 69,42.69 57.31,30 54,30ZM54,36C58.97,36 72,49.03 72,54 72,58.97 58.97,72 54,72 49.03,72 36,58.97 36,54 36,49.03 49.03,36 54,36Z"/>
+</vector>

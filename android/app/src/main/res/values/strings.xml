@@ -41,6 +41,9 @@
     <string name="load_contacts">Load contacts</string>
     <string name="select_all">Select all</string>
     <string name="clear">Clear</string>
+    <string name="clear_queue">Clear queue</string>
+    <string name="clear_queue_confirm">Clear the entire queue? This cannot be undone.</string>
+    <string name="queue_cleared">Queue cleared</string>
     <string name="session_options">Session options</string>
     <string name="session_options_body">Pause the current session or finish the list and view the report.</string>
     <string name="pause_session">Pause session</string>

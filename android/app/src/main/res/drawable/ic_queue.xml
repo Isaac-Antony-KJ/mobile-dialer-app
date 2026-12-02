@@ -3,8 +3,13 @@
     android:width="24dp"
     android:height="24dp"
     android:viewportWidth="24"
-    android:viewportHeight="24">
+    android:viewportHeight="24"
+    android:tint="?attr/colorOnSurface">
     <path
-        android:fillColor="?attr/colorOnSurface"
-        android:pathData="M4,14h4v-4H4v4zm0,5h4v-4H4v4zM4,9h4V5H4v4zm5-5h12v2H9V4zm0,5h12v2H9V9zm0,5h12v2H9v-2zM4,4v16h16V4H4z" />
+        android:fillColor="@android:color/transparent"
+        android:strokeColor="@android:color/white"
+        android:strokeWidth="2"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M4,14h4M4,19h4M4,9h4v-4M9,4h12M9,9h12M9,14h12M9,19h12M4,4v16h16V4H4z" />
 </vector>

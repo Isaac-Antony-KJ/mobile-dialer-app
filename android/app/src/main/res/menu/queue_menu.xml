@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+    <item
+        android:id="@+id/action_clear_queue"
+        android:title="@string/clear_queue"
+        android:icon="@drawable/ic_close"
+        app:showAsAction="ifRoom|collapseActionView" />
+    <item
+        android:id="@+id/action_save_group"
+        android:title="@string/save_group"
+        android:icon="@drawable/ic_save"
+        app:showAsAction="ifRoom|collapseActionView" />
+</menu>

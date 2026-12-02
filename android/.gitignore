@@ -1,0 +1,6 @@
+# Never commit signing secrets or keystores
+keystore.properties
+*.jks
+*.keystore
+release/*.jks
+release/*.keystore

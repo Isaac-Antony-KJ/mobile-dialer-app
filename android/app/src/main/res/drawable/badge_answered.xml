@@ -10,7 +10,7 @@
     <!-- Colored circle -->
     <item android:left="2dp" android:top="2dp" android:right="2dp" android:bottom="2dp">
         <shape android:shape="oval">
-            <solid android:color="@color/outcome_answered" />
+            <solid android:color="@color/signal_outcome_answered" />
         </shape>
     </item>
 </layer-list>

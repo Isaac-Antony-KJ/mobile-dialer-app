@@ -1,0 +1,25 @@
+# Build outputs
+build/
+.gradle/
+**/build/
+**/.gradle/
+
+# APK outputs
+*.apk
+**/outputs/
+
+# IDE & Editor files
+.idea/
+*.iml
+.vscode/
+
+# OS metadata
+.DS_Store
+Thumbs.db
+
+# Keystore & secrets
+keystore.properties
+*.jks
+*.keystore
+release/*.jks
+release/*.keystore

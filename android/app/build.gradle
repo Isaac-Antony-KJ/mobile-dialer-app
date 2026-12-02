@@ -3,6 +3,21 @@ plugins {
     id 'org.jetbrains.kotlin.android'
 }
 
+// --- Release signing config -------------------------------------------------
+// Loads signing credentials from keystore.properties if present. That file is
+// kept OUT of version control (see keystore.properties.template). Without it,
+// the release build type simply omits a signing config and can be signed later
+// with apksigner / jarsigner or the Play App Signing flow.
+def keystorePropsFile = rootProject.file('keystore.properties')
+def keystoreProps = null
+if (keystorePropsFile.exists()) {
+    keystoreProps = new Properties()
+    keystorePropsFile.withInputStream { keystoreProps.load(it) }
+}
+def hasKeystore = keystoreProps != null &&
+        keystoreProps.containsKey('storeFile') &&
+        file(keystoreProps['storeFile']).exists()
+
 android {
     namespace 'com.example.dialer'
     compileSdk 35
@@ -16,13 +31,30 @@ android {
         versionName '1.0'
     }
 
+    signingConfigs {
+        if (hasKeystore) {
+            release {
+                storeFile file(keystoreProps['storeFile'])
+                storePassword keystoreProps['storePassword']
+                keyAlias keystoreProps['keyAlias']
+                keyPassword keystoreProps['keyPassword']
+            }
+        }
+    }
+
     buildTypes {
         release {
-            minifyEnabled false
+            minifyEnabled true
+            shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            if (hasKeystore) {
+                signingConfig signingConfigs.release
+            }
         }
         debug {
             applicationIdSuffix '.debug'
+            minifyEnabled false
+            shrinkResources false
         }
     }
 
@@ -45,4 +77,9 @@ dependencies {
     implementation 'androidx.activity:activity-ktx:1.9.0'
     implementation 'androidx.fragment:fragment-ktx:1.7.1'
     implementation 'androidx.constraintlayout:constraintlayout:2.1.4'
+    // Biometric prompt for P1 security
+    implementation 'androidx.biometric:biometric:1.2.0-alpha03'
+    // Apache POI for Excel import (P2)
+    implementation 'org.apache.poi:poi:5.3.0'
+    implementation 'org.apache.poi:poi-ooxml:5.3.0'
 }

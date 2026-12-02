@@ -1,148 +1,148 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- ===== Signal Typography (Material 3 textAppearance mappings) ===== -->
+    <!-- ===== Signal Typography ===== -->
     <!-- Font: Inter (Regular 400 / Medium 500 / SemiBold 600 / Bold 700) -->
     <!-- Fallback: sans-serif / sans-serif-medium -->
 
     <!-- Display -->
-    <style name="TextAppearance.Signal.DisplayLarge" parent="TextAppearance.Material3.DisplayLarge">
+    <style name="TextAppearance.Signal.DisplayLarge" parent="">
         <item name="fontFamily">sans-serif</item>
         <item name="android:fontFamily">sans-serif</item>
         <item name="android:textSize">@dimen/text_display_large</item>
         <item name="android:fontWeight">700</item>
         <item name="android:letterSpacing">0.0</item>
-        <item name="android:lineHeight">@dimen/text_display_large_line</item>
+        <item name="android:textColor">?attr/colorOnSurface</item>
     </style>
 
-    <style name="TextAppearance.Signal.DisplayMedium" parent="TextAppearance.Material3.DisplayMedium">
+    <style name="TextAppearance.Signal.DisplayMedium" parent="">
         <item name="fontFamily">sans-serif</item>
         <item name="android:fontFamily">sans-serif</item>
         <item name="android:textSize">@dimen/text_display_medium</item>
         <item name="android:fontWeight">700</item>
         <item name="android:letterSpacing">0.0</item>
         <item name="android:fontFeatureSettings">"tnum"</item>
-        <item name="android:lineHeight">@dimen/text_display_medium_line</item>
+        <item name="android:textColor">?attr/colorOnSurface</item>
     </style>
 
-    <style name="TextAppearance.Signal.DisplaySmall" parent="TextAppearance.Material3.DisplaySmall">
+    <style name="TextAppearance.Signal.DisplaySmall" parent="">
         <item name="fontFamily">sans-serif</item>
         <item name="android:fontFamily">sans-serif</item>
         <item name="android:textSize">@dimen/text_display_small</item>
         <item name="android:fontWeight">600</item>
         <item name="android:letterSpacing">0.0</item>
-        <item name="android:lineHeight">@dimen/text_display_small_line</item>
+        <item name="android:textColor">?attr/colorOnSurface</item>
     </style>
 
     <!-- Headline -->
-    <style name="TextAppearance.Signal.HeadlineLarge" parent="TextAppearance.Material3.HeadlineLarge">
+    <style name="TextAppearance.Signal.HeadlineLarge" parent="">
         <item name="fontFamily">sans-serif</item>
         <item name="android:fontFamily">sans-serif</item>
         <item name="android:textSize">@dimen/text_headline_large</item>
         <item name="android:fontWeight">600</item>
         <item name="android:letterSpacing">0.0</item>
-        <item name="android:lineHeight">@dimen/text_headline_large_line</item>
+        <item name="android:textColor">?attr/colorOnSurface</item>
     </style>
 
-    <style name="TextAppearance.Signal.HeadlineMedium" parent="TextAppearance.Material3.HeadlineMedium">
+    <style name="TextAppearance.Signal.HeadlineMedium" parent="">
         <item name="fontFamily">sans-serif</item>
         <item name="android:fontFamily">sans-serif</item>
         <item name="android:textSize">@dimen/text_headline_medium</item>
         <item name="android:fontWeight">600</item>
         <item name="android:letterSpacing">0.0</item>
-        <item name="android:lineHeight">@dimen/text_headline_medium_line</item>
+        <item name="android:textColor">?attr/colorOnSurface</item>
     </style>
 
-    <style name="TextAppearance.Signal.HeadlineSmall" parent="TextAppearance.Material3.HeadlineSmall">
+    <style name="TextAppearance.Signal.HeadlineSmall" parent="">
         <item name="fontFamily">sans-serif</item>
         <item name="android:fontFamily">sans-serif</item>
         <item name="android:textSize">@dimen/text_headline_small</item>
         <item name="android:fontWeight">600</item>
         <item name="android:letterSpacing">0.0</item>
-        <item name="android:lineHeight">@dimen/text_headline_small_line</item>
+        <item name="android:textColor">?attr/colorOnSurface</item>
     </style>
 
     <!-- Title -->
-    <style name="TextAppearance.Signal.TitleLarge" parent="TextAppearance.Material3.TitleLarge">
+    <style name="TextAppearance.Signal.TitleLarge" parent="">
         <item name="fontFamily">sans-serif</item>
         <item name="android:fontFamily">sans-serif</item>
         <item name="android:textSize">@dimen/text_title_large</item>
         <item name="android:fontWeight">600</item>
         <item name="android:letterSpacing">0.0</item>
-        <item name="android:lineHeight">@dimen/text_title_large_line</item>
+        <item name="android:textColor">?attr/colorOnSurface</item>
     </style>
 
-    <style name="TextAppearance.Signal.TitleMedium" parent="TextAppearance.Material3.TitleMedium">
+    <style name="TextAppearance.Signal.TitleMedium" parent="">
         <item name="fontFamily">sans-serif</item>
         <item name="android:fontFamily">sans-serif</item>
         <item name="android:textSize">@dimen/text_title_medium</item>
         <item name="android:fontWeight">600</item>
         <item name="android:letterSpacing">0.15</item>
-        <item name="android:lineHeight">@dimen/text_title_medium_line</item>
+        <item name="android:textColor">?attr/colorOnSurface</item>
     </style>
 
-    <style name="TextAppearance.Signal.TitleSmall" parent="TextAppearance.Material3.TitleSmall">
+    <style name="TextAppearance.Signal.TitleSmall" parent="">
         <item name="fontFamily">sans-serif</item>
         <item name="android:fontFamily">sans-serif</item>
         <item name="android:textSize">@dimen/text_title_small</item>
         <item name="android:fontWeight">500</item>
         <item name="android:letterSpacing">0.1</item>
-        <item name="android:lineHeight">@dimen/text_title_small_line</item>
+        <item name="android:textColor">?attr/colorOnSurface</item>
     </style>
 
     <!-- Body -->
-    <style name="TextAppearance.Signal.BodyLarge" parent="TextAppearance.Material3.BodyLarge">
+    <style name="TextAppearance.Signal.BodyLarge" parent="">
         <item name="fontFamily">sans-serif</item>
         <item name="android:fontFamily">sans-serif</item>
         <item name="android:textSize">@dimen/text_body_large</item>
         <item name="android:fontWeight">400</item>
         <item name="android:letterSpacing">0.5</item>
-        <item name="android:lineHeight">@dimen/text_body_large_line</item>
+        <item name="android:textColor">?attr/colorOnSurface</item>
     </style>
 
-    <style name="TextAppearance.Signal.BodyMedium" parent="TextAppearance.Material3.BodyMedium">
+    <style name="TextAppearance.Signal.BodyMedium" parent="">
         <item name="fontFamily">sans-serif</item>
         <item name="android:fontFamily">sans-serif</item>
         <item name="android:textSize">@dimen/text_body_medium</item>
         <item name="android:fontWeight">400</item>
         <item name="android:letterSpacing">0.25</item>
-        <item name="android:lineHeight">@dimen/text_body_medium_line</item>
+        <item name="android:textColor">?attr/colorOnSurface</item>
     </style>
 
-    <style name="TextAppearance.Signal.BodySmall" parent="TextAppearance.Material3.BodySmall">
+    <style name="TextAppearance.Signal.BodySmall" parent="">
         <item name="fontFamily">sans-serif</item>
         <item name="android:fontFamily">sans-serif</item>
         <item name="android:textSize">@dimen/text_body_small</item>
         <item name="android:fontWeight">400</item>
         <item name="android:letterSpacing">0.4</item>
-        <item name="android:lineHeight">@dimen/text_body_small_line</item>
+        <item name="android:textColor">?attr/colorOnSurfaceVariant</item>
     </style>
 
     <!-- Label -->
-    <style name="TextAppearance.Signal.LabelLarge" parent="TextAppearance.Material3.LabelLarge">
+    <style name="TextAppearance.Signal.LabelLarge" parent="">
         <item name="fontFamily">sans-serif</item>
         <item name="android:fontFamily">sans-serif</item>
         <item name="android:textSize">@dimen/text_label_large</item>
         <item name="android:fontWeight">500</item>
         <item name="android:letterSpacing">0.1</item>
-        <item name="android:lineHeight">@dimen/text_label_large_line</item>
+        <item name="android:textColor">?attr/colorOnSurface</item>
     </style>
 
-    <style name="TextAppearance.Signal.LabelMedium" parent="TextAppearance.Material3.LabelMedium">
+    <style name="TextAppearance.Signal.LabelMedium" parent="">
         <item name="fontFamily">sans-serif</item>
         <item name="android:fontFamily">sans-serif</item>
         <item name="android:textSize">@dimen/text_label_medium</item>
         <item name="android:fontWeight">500</item>
         <item name="android:letterSpacing">0.2</item>
-        <item name="android:lineHeight">@dimen/text_label_medium_line</item>
+        <item name="android:textColor">?attr/colorOnSurfaceVariant</item>
     </style>
 
-    <style name="TextAppearance.Signal.LabelSmall" parent="TextAppearance.Material3.LabelSmall">
+    <style name="TextAppearance.Signal.LabelSmall" parent="">
         <item name="fontFamily">sans-serif</item>
         <item name="android:fontFamily">sans-serif</item>
         <item name="android:textSize">@dimen/text_label_small</item>
         <item name="android:fontWeight">500</item>
         <item name="android:letterSpacing">0.5</item>
-        <item name="android:lineHeight">@dimen/text_label_small_line</item>
+        <item name="android:textColor">?attr/colorOnSurfaceVariant</item>
     </style>
 
     <!-- Special: Tabular numbers for timer -->

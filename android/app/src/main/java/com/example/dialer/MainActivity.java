@@ -15,6 +15,9 @@ import android.util.TypedValue;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.Menu;
+import android.view.MenuInflater;
+import android.view.MenuItem;
 import android.widget.AdapterView;
 import android.widget.BaseAdapter;
 import android.widget.EditText;
@@ -24,6 +27,8 @@ import android.widget.ListView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import com.example.dialer.QueueAdapter;
+
 import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
@@ -31,6 +36,8 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.app.AppCompatDelegate;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
+import androidx.biometric.BiometricPrompt;
+import java.util.concurrent.Executor;
 
 import com.google.android.material.bottomappbar.BottomAppBar;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
@@ -64,7 +71,6 @@ public class MainActivity extends AppCompatActivity {
     private static final int PERM_READ_CONTACTS = 101;
     private static final int PERM_CALL_PHONE = 102;
     private static final int ACT_PICK_SPREADSHEET = 201;
-    private static final int ACT_PICK_CONTACT = 202;
 
     private static final String PREFS_THEME = "queue_dialer_theme";
     private static final String PREFS_SESSION = "queue_dialer_session";
@@ -88,6 +94,24 @@ public class MainActivity extends AppCompatActivity {
     private Tab currentTab = Tab.CHATS;
     private boolean chatsShowingSearch = false; // sub-state: false = upload card, true = select card
 
+    // ---------- Auto-dial State Machine ----------
+    private enum AutoDialState {
+        IDLE,           // Not started
+        READY,          // Ready to start auto-dial (first call)
+        DIALING,        // Currently placing a call
+        CALL_ACTIVE,    // Call connected, timer running
+        CALL_ENDED,     // Call ended, awaiting outcome
+        AWAITING_OUTCOME, // User must log outcome before next call
+        COUNTDOWN,      // Countdown between calls
+        PAUSED,         // User paused auto-dial
+        STOPPED,        // User stopped auto-dial
+        COMPLETED       // All calls completed
+    }
+    private AutoDialState autoDialState = AutoDialState.IDLE;
+    private Timer countdownTimer;
+    private int countdownSeconds = 0;
+    private static final int DEFAULT_COUNTDOWN_SECONDS = 10;
+
     // ---------- State ----------
     private boolean darkMode = false;
     private boolean timerRunning = false;
@@ -95,6 +119,7 @@ public class MainActivity extends AppCompatActivity {
     private long timerStart = 0;
     private Timer timer;
     private int currentIndex = -1;
+    private boolean isBiometricLocked = false;
 
     private final List<Contact> masterContacts = new ArrayList<>();
     private final List<Contact> filteredContacts = new ArrayList<>();
@@ -175,6 +200,7 @@ public class MainActivity extends AppCompatActivity {
     private TextInputEditText etManualName;
     private TextInputEditText etManualPhone;
     private MaterialButton btnAddToQueue;
+    private TextView tvQueueStats;
 
     // Groups tab (fragment_groups.xml)
     private TextInputEditText etGroupName;
@@ -197,6 +223,11 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        // Load and apply theme BEFORE super.onCreate() and setContentView() to avoid
+        // theme mismatch crashes during view inflation (especially on cold start in dark mode)
+        loadTheme();
+        AppCompatDelegate.setDefaultNightMode(darkMode ? AppCompatDelegate.MODE_NIGHT_YES : AppCompatDelegate.MODE_NIGHT_NO);
+
         super.onCreate(savedInstanceState);
 
         // Initialize stores after super.onCreate() so Context is valid
@@ -206,7 +237,7 @@ public class MainActivity extends AppCompatActivity {
 
         setContentView(R.layout.activity_main);
         bindViews();
-        loadTheme();
+        // applyTheme() now only updates the theme button tint since night mode is already set
         applyTheme();
         restoreSession();
         setupListeners();
@@ -287,6 +318,7 @@ public class MainActivity extends AppCompatActivity {
         etManualName = queueCard.findViewById(R.id.etManualName);
         etManualPhone = queueCard.findViewById(R.id.etManualPhone);
         btnAddToQueue = queueCard.findViewById(R.id.btnAddToQueue);
+        tvQueueStats = queueCard.findViewById(R.id.tvQueueStats);
 
         // Tab 4: Groups
         groupsCard = inf.inflate(R.layout.fragment_groups, content, false);
@@ -338,8 +370,11 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void applyTheme() {
-        AppCompatDelegate.setDefaultNightMode(darkMode ? AppCompatDelegate.MODE_NIGHT_YES : AppCompatDelegate.MODE_NIGHT_NO);
-        themeBtn.setBackgroundTintList(ContextCompat.getColorStateList(this, darkMode ? R.color.queue_slate_dark : R.color.queue_slate_light));
+        // Night mode already set in onCreate() before setContentView()
+        // This method now only updates the theme button tint
+        if (themeBtn != null) {
+            themeBtn.setBackgroundTintList(ContextCompat.getColorStateList(this, darkMode ? R.color.queue_slate_dark : R.color.queue_slate_light));
+        }
     }
 
     private void setupBottomNav() {
@@ -401,13 +436,7 @@ public class MainActivity extends AppCompatActivity {
         });
 
         // Upload tab - Import contacts card
-        cardImportContacts.setOnClickListener(v -> {
-            if (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) {
-                ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.READ_CONTACTS}, PERM_READ_CONTACTS);
-            } else {
-                openNativeContactPicker();
-            }
-        });
+        cardImportContacts.setOnClickListener(v -> openContactMultiSelect());
 
         // Upload tab - Spreadsheet card
         cardSpreadsheet.setOnClickListener(v -> openSpreadsheetPicker());
@@ -443,7 +472,19 @@ public class MainActivity extends AppCompatActivity {
 
         // Active Call tab - NEW DESIGN
         // Primary actions (FABs)
-        fabCallNow.setOnClickListener(v -> autoDialCurrent());
+        fabCallNow.setOnClickListener(v -> {
+            if (autoDialState == AutoDialState.IDLE || autoDialState == AutoDialState.STOPPED || autoDialState == AutoDialState.COMPLETED) {
+                startAutoDial();
+            } else if (autoDialState == AutoDialState.READY || autoDialState == AutoDialState.COUNTDOWN) {
+                cancelCountdown();
+                placeNextCall();
+            } else if (autoDialState == AutoDialState.PAUSED) {
+                resumeAutoDial();
+            } else {
+                // During active call, this acts as redial
+                redialCurrent();
+            }
+        });
         fabRedial.setOnClickListener(v -> redialCurrent());
 
         // Notes
@@ -523,44 +564,174 @@ public class MainActivity extends AppCompatActivity {
             chatsShowingSearch = !r.contacts.isEmpty();
             filterContacts("");
             showTab(Tab.CHATS);
-        } else if (requestCode == ACT_PICK_CONTACT) {
-            Uri contactUri = data.getData();
-            if (contactUri != null) {
-                importContactFromUri(contactUri);
-            }
         }
     }
 
-    private void importContactFromUri(Uri uri) {
-        String[] projection = {
+    // ---------- Device contacts: in-app multi-select ----------
+    // The native ACTION_PICK picker only returns one contact, so we query the
+    // device contact list ourselves and show a multi-select dialog.
+
+    private static final int PAGE_SIZE = 100;
+    /** Phones checked in the current device-contacts picker session; shared across pages. */
+    private final Set<String> pickerPickedPhones = new HashSet<>();
+
+    private void openContactMultiSelect() {
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) {
+            ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.READ_CONTACTS}, PERM_READ_CONTACTS);
+            return;
+        }
+        pickerPickedPhones.clear();
+        final String[] projection = {
             ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME,
             ContactsContract.CommonDataKinds.Phone.NUMBER
         };
-        try (Cursor cursor = getContentResolver().query(uri, projection, null, null, null)) {
-            if (cursor != null && cursor.moveToFirst()) {
+        final String sortOrder = ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME
+                + " COLLATE LOCALIZED ASC, " + ContactsContract.CommonDataKinds.Phone.NUMBER + " ASC";
+        try (Cursor cursor = getContentResolver().query(
+                ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
+                projection, null, null, sortOrder)) {
+            List<Contact> all = new ArrayList<>();
+            while (cursor != null && cursor.moveToNext()) {
+                String phone = sanitizePhone(cursor.getString(cursor.getColumnIndexOrThrow(ContactsContract.CommonDataKinds.Phone.NUMBER)));
+                if (phone.isEmpty()) continue;
                 String name = cursor.getString(cursor.getColumnIndexOrThrow(ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME));
-                String phone = cursor.getString(cursor.getColumnIndexOrThrow(ContactsContract.CommonDataKinds.Phone.NUMBER));
-                phone = sanitizePhone(phone);
-                if (phone.isEmpty()) {
-                    toast("Selected contact has no phone number");
-                    return;
-                }
-                Contact c = new Contact(masterContacts.size(), name, phone);
-                masterContacts.add(c);
-                selectedIds.add(c.id);
-                chatsShowingSearch = true;
-                filterContacts("");
-                showTab(Tab.CHATS);
+                all.add(new Contact(-1, name == null || name.isEmpty() ? "Unknown" : name, phone));
             }
+            if (all.isEmpty()) {
+                toast("No contacts with phone numbers found");
+                return;
+            }
+            showContactPicker(0, all);
         } catch (Exception e) {
-            toast("Could not import contact");
+            toast("Could not read contacts");
         }
     }
 
-    private void openNativeContactPicker() {
-        Intent intent = new Intent(Intent.ACTION_PICK);
-        intent.setData(ContactsContract.CommonDataKinds.Phone.CONTENT_URI);
-        startActivityForResult(intent, ACT_PICK_CONTACT);
+    private void showContactPicker(int page, List<Contact> allContacts) {
+        int from = page * PAGE_SIZE;
+        int to = Math.min(from + PAGE_SIZE, allContacts.size());
+        List<Contact> pageContacts = from >= allContacts.size()
+                ? List.of()
+                : allContacts.subList(from, to);
+        final boolean hasPrev = page > 0;
+        final boolean hasNext = to < allContacts.size();
+        final Set<String> picked = pickerPickedPhones;
+
+        // Dedupe against what's already in the master list
+        Set<String> existing = new HashSet<>();
+        for (Contact c : masterContacts) existing.add(c.phone);
+
+        LinearLayout content = new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setPadding(dp(4), dp(4), dp(4), 0);
+
+        ListView list = new ListView(this);
+        list.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        list.setChoiceMode(ListView.CHOICE_MODE_MULTIPLE);
+        list.setAdapter(new BaseAdapter() {
+            @Override public int getCount() { return pageContacts.size(); }
+            @Override public Object getItem(int pos) { return pageContacts.get(pos); }
+            @Override public long getItemId(int pos) { return pos; }
+            @Override public View getView(int pos, View v, ViewGroup parent) {
+                Contact c = pageContacts.get(pos);
+                if (v == null) {
+                    v = LayoutInflater.from(MainActivity.this).inflate(android.R.layout.simple_list_item_multiple_choice, parent, false);
+                }
+                TextView tv = v.findViewById(android.R.id.text1);
+                if (existing.contains(c.phone)) {
+                    tv.setText(c.name + " (" + c.phone + ") — already in queue");
+                    tv.setAlpha(0.5f);
+                    v.setEnabled(false);
+                } else {
+                    tv.setText(c.name + "\n" + c.phone);
+                    tv.setAlpha(1f);
+                    v.setEnabled(true);
+                }
+                return v;
+            }
+        });
+        for (int i = 0; i < pageContacts.size(); i++) {
+            Contact c = pageContacts.get(i);
+            if (!existing.contains(c.phone)) list.setItemChecked(i, picked.contains(c.phone));
+        }
+        list.setOnItemClickListener((parent, view, pos, id) -> {
+            Contact c = pageContacts.get(pos);
+            if (existing.contains(c.phone)) return;
+            if (list.isItemChecked(pos)) picked.add(c.phone);
+            else picked.remove(c.phone);
+        });
+
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+
+        MaterialButton btnPrev = new MaterialButton(this);
+        btnPrev.setText("Previous");
+        btnPrev.setEnabled(hasPrev);
+        btnPrev.setOnClickListener(v -> showContactPicker(page - 1, allContacts));
+
+        TextView pageInfo = new TextView(this);
+        pageInfo.setText("Page " + (page + 1) + " of " + ((allContacts.size() + PAGE_SIZE - 1) / PAGE_SIZE));
+        pageInfo.setPadding(dp(12), 0, dp(12), 0);
+        pageInfo.setGravity(android.view.Gravity.CENTER);
+
+        MaterialButton btnNext = new MaterialButton(this);
+        btnNext.setText("Next");
+        btnNext.setEnabled(hasNext);
+        btnNext.setOnClickListener(v -> showContactPicker(page + 1, allContacts));
+
+        MaterialButton btnAddAll = new MaterialButton(this);
+        btnAddAll.setText("Add all on page");
+        btnAddAll.setOnClickListener(v -> {
+            for (Contact c : pageContacts) {
+                if (!existing.contains(c.phone)) picked.add(c.phone);
+            }
+            showContactPicker(page, allContacts); // refresh check states
+        });
+
+        row.addView(btnPrev, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        row.addView(pageInfo);
+        row.addView(btnNext, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        row.addView(btnAddAll, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        content.addView(list);
+        content.addView(row, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        final int[] addedCount = {0};
+        MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(this)
+                .setTitle("Select contacts to import")
+                .setView(content)
+                .setNegativeButton("Cancel", null)
+                .setNeutralButton("Clear", (d, w) -> { pickerPickedPhones.clear(); showContactPicker(page, allContacts); })
+                .setPositiveButton("Add selected", null);
+        // Keep the button label in sync with the running pick count
+        builder.setOnCancelListener(null);
+        AlertDialog dialog = builder.show();
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            for (Contact c : allContacts) {
+                if (!picked.contains(c.phone)) continue;
+                Contact m = new Contact(masterContacts.size(), c.name, c.phone);
+                masterContacts.add(m);
+                selectedIds.add(m.id);
+                addedCount[0]++;
+            }
+            pickerPickedPhones.clear();
+            if (addedCount[0] > 0) {
+                chatsShowingSearch = true;
+                filterContacts("");
+                toast(addedCount[0] + " contacts added");
+                showTab(Tab.CHATS);
+            } else {
+                toast("No contacts selected");
+            }
+            dialog.dismiss();
+        });
+        updatePickCount(dialog, picked.size());
+    }
+
+    private void updatePickCount(AlertDialog dialog, int count) {
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setText(
+                count == 0 ? "Add selected" : "Add " + count + " selected");
     }
 
     // ---------- Contact list ----------
@@ -639,27 +810,34 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void refreshQueueList() {
-        queueListView.setAdapter(new BaseAdapter() {
-            @Override public int getCount() { return callQueue.size(); }
-            @Override public Object getItem(int pos) { return callQueue.get(pos); }
-            @Override public long getItemId(int pos) { return pos; }
-            @Override public View getView(int pos, View v, ViewGroup parent) {
-                if (v == null) v = new TextView(MainActivity.this);
-                TextView tv = (TextView) v;
-                QueueItem it = callQueue.get(pos);
-                tv.setText((pos + 1) + ". " + it.name + " — " + it.phone + (it.note != null && !it.note.isEmpty() ? "  📝" : ""));
-                tv.setTextSize(13);
-                tv.setPadding(dp(12), dp(10), dp(12), dp(10));
-                if (!"pending".equals(it.status)) {
-                    tv.setPaintFlags(tv.getPaintFlags() | android.graphics.Paint.STRIKE_THRU_TEXT_FLAG);
-                    tv.setTextColor(ContextCompat.getColor(MainActivity.this, RES_MUTED));
-                } else {
-                    tv.setPaintFlags(tv.getPaintFlags() & ~android.graphics.Paint.STRIKE_THRU_TEXT_FLAG);
-                    tv.setTextColor(ContextCompat.getColor(MainActivity.this, RES_TEXT_PRIMARY));
+        queueListView.setAdapter(new QueueAdapter(this, callQueue, currentIndex, new QueueAdapter.OnItemClickListener() {
+            @Override
+            public void onItemClick(int position) {
+                // Optionally handle item click - could jump to that item in active tab
+                if (position == currentIndex && "pending".equals(callQueue.get(position).status)) {
+                    showTab(Tab.CALL);
                 }
-                return tv;
             }
-        });
+
+            @Override
+            public void onItemLongClick(int position) {
+                // Long press to show context menu for this item
+                showQueueItemMenu(position);
+            }
+        }));
+        updateQueueStats();
+    }
+
+    private void updateQueueStats() {
+        int queued = 0;
+        int done = 0;
+        for (QueueItem item : callQueue) {
+            if ("pending".equals(item.status)) queued++;
+            else done++;
+        }
+        tvQueueStats.setText(queued + " queued · " + done + " done");
+        queueEmptyView.setVisibility(callQueue.isEmpty() ? View.VISIBLE : View.GONE);
+        queueListView.setVisibility(callQueue.isEmpty() ? View.GONE : View.VISIBLE);
     }
 
     private int getColorOutcome(String status, boolean isCurrent) {
@@ -711,7 +889,19 @@ public class MainActivity extends AppCompatActivity {
             // Hero expanded
             tvContactName.setText(it.name);
             tvContactPhone.setText(it.phone);
-            tvCallStatus.setText("Auto dial");
+
+            // Status pill reflects auto-dial state machine
+            String statusLabel;
+            if (autoDialState == AutoDialState.COUNTDOWN) {
+                statusLabel = "Next call in " + Math.max(countdownSeconds, 1) + "s";
+            } else if (autoDialState == AutoDialState.PAUSED) {
+                statusLabel = "Paused";
+            } else if (autoDialState == AutoDialState.DIALING || autoDialState == AutoDialState.CALL_ACTIVE) {
+                statusLabel = "On call";
+            } else {
+                statusLabel = "Auto dial";
+            }
+            tvCallStatus.setText(statusLabel);
             tvCallStatus.setBackgroundResource(R.drawable.pill_accent);
 
             // Hero collapsed
@@ -720,13 +910,16 @@ public class MainActivity extends AppCompatActivity {
             String mm = String.format(Locale.US, "%02d", totalSecs / 60);
             String ss = String.format(Locale.US, "%02d", totalSecs % 60);
             tvCallTimerCollapsed.setText(mm + ":" + ss);
-            tvCallStatusCollapsed.setText("Auto dial");
+            tvCallStatusCollapsed.setText(statusLabel);
             tvCallStatusCollapsed.setBackgroundResource(R.drawable.pill_accent);
 
-            // Show pulse ring for active call
-            pulseRing.setVisibility(View.VISIBLE);
-            callStatusBadge.setVisibility(View.VISIBLE);
-            startPulseAnimation();
+            // Pulse ring only while a call is actually active
+            boolean callInProgress = autoDialState == AutoDialState.DIALING || autoDialState == AutoDialState.CALL_ACTIVE;
+            pulseRing.setVisibility(callInProgress ? View.VISIBLE : View.GONE);
+            callStatusBadge.setVisibility(callInProgress ? View.VISIBLE : View.GONE);
+            if (callInProgress) {
+                startPulseAnimation();
+            }
 
             // Enable actions
             fabCallNow.setEnabled(true);
@@ -924,12 +1117,32 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void logOutcome(String status) {
-        if (!timerRunning || currentIndex < 0 || currentIndex >= callQueue.size()) return;
+        if (currentIndex < 0 || currentIndex >= callQueue.size()) return;
         QueueItem it = callQueue.get(currentIndex);
         if (!"pending".equals(it.status)) return;
-        undoHistory.add(new SessionStore.UndoEntry() {{ index = currentIndex; previousStatus = it.status; previousNote = it.note; }});
+
+        // Add to undo history
+        SessionStore.UndoEntry undoEntry = new SessionStore.UndoEntry();
+        undoEntry.index = currentIndex;
+        undoEntry.previousStatus = it.status;
+        undoEntry.previousNote = it.note;
+        undoHistory.add(undoEntry);
+
         it.status = status;
-        currentIndex = findNextPending(currentIndex);
+
+        // Handle auto-dial state transition
+        handleCallEnded();
+
+        // Find next pending and start countdown
+        int nextPending = findNextPending(currentIndex);
+        if (nextPending >= 0) {
+            currentIndex = nextPending;
+            startCountdown();
+        } else {
+            currentIndex = -1;
+            autoDialState = AutoDialState.COMPLETED;
+        }
+
         refreshActivePanel();
         saveState();
         showRedialFab(); // Show redial FAB after a call is logged
@@ -972,13 +1185,94 @@ public class MainActivity extends AppCompatActivity {
     private void showPauseEndModal() {
         MaterialAlertDialogBuilder b = new MaterialAlertDialogBuilder(this);
         b.setTitle("Session options");
-        b.setMessage("Pause the current session or finish the list and view the report.");
-        b.setPositiveButton(timerRunning ? "Pause session" : "Resume session", (d, w) -> {
-            if (timerRunning) pauseTimer(); else resumeTimer();
-        });
-        b.setNeutralButton("End list & view report", (d, w) -> showReport());
-        b.setNegativeButton("Cancel", null);
+
+        if (isAutoDialRunning()) {
+            b.setMessage("Pause auto-dial, stop auto-dial, or finish the list and view the report.");
+            b.setPositiveButton("Pause auto-dial", (d, w) -> pauseAutoDial());
+            b.setNeutralButton("Stop auto-dial", (d, w) -> stopAutoDial());
+        } else {
+            b.setMessage("Resume auto-dial, or finish the list and view the report.");
+            b.setPositiveButton("Resume auto-dial", (d, w) -> resumeAutoDial());
+        }
+
+        b.setNegativeButton("End list & view report", (d, w) -> showReport());
+
+        // Biometric lock option (P1 security)
+        b.setNeutralButton("Lock session (biometric)", (d, w) -> lockSessionWithBiometric());
+
+        b.setNegativeButton(android.R.string.cancel, null);
         b.show();
+    }
+
+    private BiometricPrompt biometricPrompt;
+
+    private void lockSessionWithBiometric() {
+        Executor executor = ContextCompat.getMainExecutor(this);
+        biometricPrompt = new BiometricPrompt(this, executor, new BiometricPrompt.AuthenticationCallback() {
+            @Override
+            public void onAuthenticationError(int errorCode, @NonNull CharSequence errString) {
+                super.onAuthenticationError(errorCode, errString);
+                toast("Biometric lock cancelled: " + errString);
+            }
+
+            @Override
+            public void onAuthenticationSucceeded(@NonNull BiometricPrompt.AuthenticationResult result) {
+                super.onAuthenticationSucceeded(result);
+                // Session locked - require biometric to resume
+                isBiometricLocked = true;
+                saveState();
+                toast("Session locked. Biometric required to resume.");
+                refreshActivePanel();
+            }
+
+            @Override
+            public void onAuthenticationFailed() {
+                super.onAuthenticationFailed();
+                toast("Biometric authentication failed");
+            }
+        });
+
+        BiometricPrompt.PromptInfo promptInfo = new BiometricPrompt.PromptInfo.Builder()
+                .setTitle("Lock Session")
+                .setSubtitle("Authenticate to lock this dialing session")
+                .setNegativeButtonText("Cancel")
+                .build();
+
+        biometricPrompt.authenticate(promptInfo);
+    }
+
+    private void unlockSessionWithBiometric() {
+        Executor executor = ContextCompat.getMainExecutor(this);
+        biometricPrompt = new BiometricPrompt(this, executor, new BiometricPrompt.AuthenticationCallback() {
+            @Override
+            public void onAuthenticationError(int errorCode, @NonNull CharSequence errString) {
+                super.onAuthenticationError(errorCode, errString);
+                toast("Biometric unlock cancelled");
+            }
+
+            @Override
+            public void onAuthenticationSucceeded(@NonNull BiometricPrompt.AuthenticationResult result) {
+                super.onAuthenticationSucceeded(result);
+                isBiometricLocked = false;
+                saveState();
+                toast("Session unlocked");
+                refreshActivePanel();
+            }
+
+            @Override
+            public void onAuthenticationFailed() {
+                super.onAuthenticationFailed();
+                toast("Biometric authentication failed");
+            }
+        });
+
+        BiometricPrompt.PromptInfo promptInfo = new BiometricPrompt.PromptInfo.Builder()
+                .setTitle("Unlock Session")
+                .setSubtitle("Authenticate to resume dialing")
+                .setNegativeButtonText("Cancel")
+                .build();
+
+        biometricPrompt.authenticate(promptInfo);
     }
 
     private void resumeTimer() {
@@ -1344,8 +1638,338 @@ public class MainActivity extends AppCompatActivity {
         startActivity(new Intent(this, MainActivity.class));
     }
 
+    @Override
+    public boolean onCreateOptionsMenu(Menu menu) {
+        if (currentTab == Tab.QUEUE) {
+            MenuInflater inflater = getMenuInflater();
+            inflater.inflate(R.menu.queue_menu, menu);
+            return true;
+        }
+        return super.onCreateOptionsMenu(menu);
+    }
+
+    @Override
+    public boolean onOptionsItemSelected(@NonNull MenuItem item) {
+        int id = item.getItemId();
+        if (id == R.id.action_clear_queue) {
+            confirmClearQueue();
+            return true;
+        } else if (id == R.id.action_save_group) {
+            showSaveGroupDialog();
+            return true;
+        }
+        return super.onOptionsItemSelected(item);
+    }
+
+    @Override
+    public boolean onPrepareOptionsMenu(Menu menu) {
+        super.onPrepareOptionsMenu(menu);
+        MenuItem clearItem = menu.findItem(R.id.action_clear_queue);
+        MenuItem saveItem = menu.findItem(R.id.action_save_group);
+        if (clearItem != null) clearItem.setVisible(currentTab == Tab.QUEUE && !callQueue.isEmpty());
+        if (saveItem != null) saveItem.setVisible(currentTab == Tab.QUEUE && !callQueue.isEmpty());
+        return true;
+    }
+
+    private void confirmClearQueue() {
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.clear_queue)
+                .setMessage(R.string.clear_queue_confirm)
+                .setPositiveButton(R.string.clear, (dialog, which) -> clearQueue())
+                .setNegativeButton(R.string.cancel, null)
+                .show();
+    }
+
+    private void clearQueue() {
+        interruptAutoDialTimers();
+        callQueue.clear();
+        currentIndex = -1;
+        undoHistory.clear();
+        autoDialState = AutoDialState.IDLE;
+        refreshQueueList();
+        refreshActivePanel();
+        refreshGroupsList();
+        saveState();
+        toast(getString(R.string.queue_cleared));
+    }
+
+    private void showQueueItemMenu(int position) {
+        QueueItem item = callQueue.get(position);
+        String[] options;
+        if ("pending".equals(item.status)) {
+            options = new String[]{"Move to top", "Remove from queue", "View details"};
+        } else {
+            options = new String[]{"View details", "Undo outcome"};
+        }
+
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(item.name)
+                .setItems(options, (dialog, which) -> {
+                    if ("pending".equals(item.status)) {
+                        if (which == 0) {
+                            // Move to top
+                            moveQueueItem(position, 0);
+                        } else if (which == 1) {
+                            // Remove from queue
+                            removeQueueItem(position);
+                        } else if (which == 2) {
+                            // View details
+                            showContactDetails(item);
+                        }
+                    } else {
+                        if (which == 0) {
+                            // View details
+                            showContactDetails(item);
+                        } else if (which == 1) {
+                            // Undo outcome
+                            undoLast();
+                        }
+                    }
+                })
+                .show();
+    }
+
+    private void moveQueueItem(int fromPosition, int toPosition) {
+        if (fromPosition < 0 || fromPosition >= callQueue.size() || toPosition < 0 || toPosition >= callQueue.size()) return;
+        // Reordering mid-auto-dial would make a pending countdown dial the wrong item.
+        interruptAutoDialTimers();
+        QueueItem item = callQueue.remove(fromPosition);
+        callQueue.add(toPosition, item);
+
+        // Adjust currentIndex if needed
+        if (currentIndex == fromPosition) {
+            currentIndex = toPosition;
+        } else if (fromPosition < currentIndex && toPosition >= currentIndex) {
+            currentIndex--;
+        } else if (fromPosition > currentIndex && toPosition <= currentIndex) {
+            currentIndex++;
+        }
+
+        refreshQueueList();
+        saveState();
+    }
+
+    private void removeQueueItem(int position) {
+        if (position < 0 || position >= callQueue.size()) return;
+
+        // Removing an item mid-auto-dial shifts every later index; a pending
+        // countdown would otherwise fire placeNextCall() on the wrong entry.
+        interruptAutoDialTimers();
+
+        QueueItem item = callQueue.remove(position);
+
+        // Adjust currentIndex if needed
+        if (currentIndex == position) {
+            currentIndex = -1;
+        } else if (currentIndex > position) {
+            currentIndex--;
+        }
+
+        SessionStore.UndoEntry undoEntry = new SessionStore.UndoEntry();
+        undoEntry.index = position;
+        undoEntry.previousStatus = item.status;
+        undoEntry.previousNote = item.note;
+        undoHistory.add(undoEntry);
+        refreshQueueList();
+        refreshActivePanel();
+        saveState();
+        toast(item.name + " removed from queue");
+    }
+
+    private void showContactDetails(QueueItem item) {
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(item.name)
+                .setMessage("Phone: " + item.phone + "\nStatus: " + item.status + (item.note != null && !item.note.isEmpty() ? "\nNote: " + item.note : ""))
+                .setPositiveButton(R.string.copy, (dialog, which) -> {
+                    android.content.ClipboardManager clipboard = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+                    clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Phone", item.phone));
+                    toast("Phone number copied");
+                })
+                .setNegativeButton(android.R.string.ok, null)
+                .show();
+    }
+
+    private void showSaveGroupDialog() {
+        // Reuse existing save group dialog from groups tab
+        // This will be implemented when we enhance the groups tab
+        toast("Save group coming soon");
+    }
+
+    // ========== AUTO-DIAL STATE MACHINE ==========
+
+    /** Start auto-dial from the beginning of the queue */
+    private void startAutoDial() {
+        if (callQueue.isEmpty()) {
+            toast("Queue is empty");
+            return;
+        }
+
+        // Find first pending item
+        int firstPending = findNextPending(-1);
+        if (firstPending < 0) {
+            toast("No pending calls in queue");
+            return;
+        }
+
+        // Check CALL_PHONE permission
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.CALL_PHONE) != PackageManager.PERMISSION_GRANTED) {
+            ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.CALL_PHONE}, PERM_CALL_PHONE);
+            return;
+        }
+
+        autoDialState = AutoDialState.READY;
+        currentIndex = firstPending;
+        elapsedBeforePause = 0;
+        timerRunning = false;
+        if (timer != null) { timer.cancel(); timer = null; }
+
+        refreshActivePanel();
+        placeNextCall();
+    }
+
+    /** Place the call at currentIndex */
+    private void placeNextCall() {
+        // Check biometric lock before placing call
+        if (isBiometricLocked) {
+            unlockSessionWithBiometric();
+            return;
+        }
+
+        if (currentIndex < 0 || currentIndex >= callQueue.size()) {
+            autoDialState = AutoDialState.COMPLETED;
+            refreshActivePanel();
+            toast("All calls completed");
+            return;
+        }
+
+        QueueItem item = callQueue.get(currentIndex);
+        if (!"pending".equals(item.status)) {
+            // Skip non-pending items
+            currentIndex = findNextPending(currentIndex);
+            placeNextCall();
+            return;
+        }
+
+        autoDialState = AutoDialState.DIALING;
+        String phone = item.phone;
+        Intent intent = new Intent(Intent.ACTION_CALL);
+        intent.setData(Uri.parse("tel:" + Uri.encode(phone)));
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        startActivity(intent);
+
+        // Start call timer when dialing
+        startTimer();
+        autoDialState = AutoDialState.CALL_ACTIVE;
+        refreshActivePanel();
+    }
+
+    /** Called when the current call ends (user logs outcome) */
+    private void handleCallEnded() {
+        if (autoDialState == AutoDialState.CALL_ACTIVE || autoDialState == AutoDialState.CALL_ENDED) {
+            autoDialState = AutoDialState.AWAITING_OUTCOME;
+            pauseTimer();
+            refreshActivePanel();
+        }
+    }
+
+    /** Start countdown to next call */
+    private void startCountdown() {
+        if (autoDialState != AutoDialState.AWAITING_OUTCOME) return;
+
+        countdownSeconds = DEFAULT_COUNTDOWN_SECONDS;
+        autoDialState = AutoDialState.COUNTDOWN;
+
+        if (countdownTimer != null) {
+            countdownTimer.cancel();
+        }
+        countdownTimer = new Timer();
+        countdownTimer.scheduleAtFixedRate(new TimerTask() {
+            @Override
+            public void run() {
+                runOnUiThread(() -> {
+                    countdownSeconds--;
+                    refreshActivePanel(); // Update countdown display
+                    if (countdownSeconds <= 0) {
+                        cancelCountdown();
+                        placeNextCall();
+                    }
+                });
+            }
+        }, 0, 1000);
+
+        refreshActivePanel();
+    }
+
+    /** Cancel the countdown timer */
+    private void cancelCountdown() {
+        if (countdownTimer != null) {
+            countdownTimer.cancel();
+            countdownTimer = null;
+        }
+    }
+
+    /**
+     * Safely interrupt any in-flight auto-dial timers. Call this whenever the queue is
+     * structurally mutated (clear, remove, reorder) so a pending countdown never fires
+     * placeNextCall() on a drifted index and causes an overlapping or misplaced call.
+     */
+    private void interruptAutoDialTimers() {
+        cancelCountdown();
+        if (timerRunning) pauseTimer();
+        if (isAutoDialRunning()) {
+            autoDialState = AutoDialState.PAUSED;
+        }
+    }
+
+    /** Pause auto-dial (preserves state) */
+    private void pauseAutoDial() {
+        cancelCountdown();
+        pauseTimer();
+        autoDialState = AutoDialState.PAUSED;
+        refreshActivePanel();
+    }
+
+    /** Resume auto-dial from paused state */
+    private void resumeAutoDial() {
+        if (autoDialState != AutoDialState.PAUSED) return;
+
+        // Check if we were awaiting outcome
+        if (currentIndex >= 0 && currentIndex < callQueue.size()) {
+            QueueItem item = callQueue.get(currentIndex);
+            if (!"pending".equals(item.status)) {
+                // Outcome already logged, start countdown to next
+                startCountdown();
+                return;
+            } else if (autoDialState == AutoDialState.PAUSED) {
+                // Was in middle of a call, resume timer
+                resumeTimer();
+                autoDialState = AutoDialState.CALL_ACTIVE;
+                refreshActivePanel();
+                return;
+            }
+        }
+        startCountdown();
+    }
+
+    /** Stop auto-dial completely */
+    private void stopAutoDial() {
+        cancelCountdown();
+        pauseTimer();
+        autoDialState = AutoDialState.STOPPED;
+        currentIndex = -1;
+        refreshActivePanel();
+        toast("Auto-dial stopped");
+    }
+
+    /** Check if auto-dial is running (not idle/stopped/completed) */
+    private boolean isAutoDialRunning() {
+        return autoDialState != AutoDialState.IDLE
+            && autoDialState != AutoDialState.STOPPED
+            && autoDialState != AutoDialState.COMPLETED;
+    }
+
     private void saveState() {
-        sessionStore.save(callQueue, currentIndex, elapsedBeforePause, undoHistory);
+        sessionStore.save(callQueue, currentIndex, elapsedBeforePause, undoHistory, isBiometricLocked);
     }
 
     private void restoreSession() {
@@ -1355,6 +1979,7 @@ public class MainActivity extends AppCompatActivity {
             callQueue.addAll(s.queue);
             currentIndex = s.currentIndex;
             elapsedBeforePause = s.elapsedBeforePause;
+            isBiometricLocked = s.isBiometricLocked;
             undoHistory.clear();
             undoHistory.addAll(s.history);
             if (currentIndex >= 0) {
@@ -1373,10 +1998,36 @@ public class MainActivity extends AppCompatActivity {
     }
 
     @Override
+    protected void onPause() {
+        super.onPause();
+        // Interrupt auto-dial timers when app goes to background to prevent
+        // overlapping calls when user returns (P0 call-session safety)
+        if (isAutoDialRunning()) {
+            interruptAutoDialTimers();
+        }
+    }
+
+    @Override
+    protected void onStop() {
+        super.onStop();
+        // Ensure timers are stopped when activity is no longer visible
+        if (isAutoDialRunning()) {
+            interruptAutoDialTimers();
+        }
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        // Clean up all timers on destroy
+        interruptAutoDialTimers();
+    }
+
+    @Override
     public void onRequestPermissionsResult(int code, @NonNull String[] perms, @NonNull int[] grants) {
         super.onRequestPermissionsResult(code, perms, grants);
         if (code == PERM_READ_CONTACTS && grants.length > 0 && grants[0] == PackageManager.PERMISSION_GRANTED) {
-            openNativeContactPicker();
+            openContactMultiSelect();
         } else if (code == PERM_CALL_PHONE && grants.length > 0 && grants[0] == PackageManager.PERMISSION_GRANTED) {
             autoDialCurrent(); // permission just granted — place the call
         }
