@@ -124,4 +124,87 @@
 
     <!-- Common -->
     <string name="delete">Delete</string>
+
+    <!-- Toast messages -->
+    <string name="toast_reading_file">Reading file…</string>
+    <string name="toast_already_processing">Already processing a file</string>
+    <string name="toast_no_contacts_found">No contacts with phone numbers found</string>
+    <string name="toast_could_not_read_contacts">Could not read contacts</string>
+    <string name="toast_no_contacts_selected">No contacts selected</string>
+    <string name="toast_select_at_least_one">Select at least one contact</string>
+    <string name="toast_queue_empty">Queue is empty</string>
+    <string name="toast_no_pending_calls">No pending calls in queue</string>
+    <string name="toast_all_completed">All calls completed</string>
+    <string name="toast_auto_dial_stopped">Auto-dial stopped</string>
+    <string name="toast_session_saved">Session saved to history</string>
+    <string name="toast_queue_empty_msg">Queue is empty</string>
+    <string name="toast_no_pending_calls_msg">No pending calls in queue</string>
+    <string name="toast_all_completed_msg">All calls completed</string>
+    <string name="toast_nothing_to_save">Nothing to save</string>
+    <string name="toast_biometric_cancelled">Biometric lock cancelled</string>
+    <string name="toast_session_locked">Session locked. Biometric required to resume.</string>
+    <string name="toast_biometric_failed">Biometric authentication failed</string>
+    <string name="toast_biometric_unavailable">Biometric unavailable — session unlocked</string>
+    <string name="toast_session_unlocked">Session unlocked</string>
+    <string name="toast_group_saved">Group saved</string>
+    <string name="toast_group_exists">A group with that name already exists</string>
+    <string name="toast_enter_group_name">Enter a group name</string>
+    <string name="toast_enter_phone">Enter a phone number</string>
+    <string name="toast_invalid_phone">Enter a valid phone number (7–15 digits)</string>
+    <string name="toast_duplicate_number">That number is already in the queue</string>
+    <string name="toast_session_recalled">Session recalled into queue</string>
+    <string name="toast_session_renamed">Session renamed</string>
+    <string name="toast_session_deleted">Session deleted</string>
+    <string name="toast_report_copied">Report copied to clipboard</string>
+    <string name="toast_write_failed">Failed to write file</string>
+    <string name="toast_contact_details_copied">Phone number copied</string>
+    <string name="queue_progress_title">Queue Progress</string>
+
+    <!-- Contact import dialog -->
+    <string name="contact_import_title">Select contacts to import</string>
+    <string name="contact_page_prev">Previous</string>
+    <string name="contact_page_next">Next</string>
+    <string name="contact_page_add_all">Add all on page</string>
+
+    <!-- Biometric prompts -->
+    <string name="biometric_lock_title">Lock session</string>
+    <string name="biometric_lock_subtitle">Authenticate to lock this dialing session</string>
+    <string name="biometric_unlock_title">Unlock session</string>
+    <string name="biometric_unlock_subtitle">Authenticate to resume dialing</string>
+
+    <!-- Dialog titles reused across the app -->
+    <string name="delete_group_ask">Delete group?</string>
+    <string name="delete_group_message_template">Delete &quot;%s&quot;?</string>
+    <string name="delete_session_ask">Delete session?</string>
+    <string name="delete_session_body">This cannot be undone.</string>
+    <string name="new_session_ask">New session?</string>
+    <string name="resume_session_ask">Resume last session?</string>
+    <string name="resume_session_body">Found an incomplete session from your last visit. Restore it?</string>
+    <string name="btn_resume">Resume</string>
+    <string name="btn_yes">Yes</string>
+    <string name="btn_done">Done</string>
+    <string name="btn_delete">Delete</string>
+    <string name="btn_start_fresh">Start fresh</string>
+    <string name="btn_back_to_calls">Back to calls</string>
+    <string name="btn_add_selected">Add selected</string>
+    <string name="add_selected_count">Add %d selected</string>
+    <string name="file_read_error_detail">Failed to read file</string>
+    <string name="history_recall">Recall into queue</string>
+    <string name="history_rename">Rename</string>
+    <string name="history_delete">Delete</string>
+    <string name="queue_move_top">Move to top</string>
+    <string name="queue_remove">Remove from queue</string>
+    <string name="queue_view_details">View details</string>
+    <string name="queue_undo_outcome">Undo outcome</string>
+    <string name="details_phone">Phone</string>
+    <string name="details_status">Status</string>
+    <string name="details_note">Note</string>
+    <string name="share_report">Share report</string>
+    <string name="save_report">Save report</string>
+    <string name="report_legend_answered">Answered</string>
+    <string name="report_legend_no_answer">No answer</string>
+    <string name="report_legend_voicemail">Voicemail</string>
+    <string name="report_legend_callback">Call back</string>
+    <string name="report_legend_skipped">Skipped</string>
+    <string name="report_legend_pending">Still pending</string>
 </resources>

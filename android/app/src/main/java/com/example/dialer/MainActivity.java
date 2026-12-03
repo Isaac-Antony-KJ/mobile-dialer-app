@@ -42,8 +42,6 @@ import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.concurrent.Executors;
-import java.util.concurrent.ExecutorService;
 
 import com.google.android.material.bottomappbar.BottomAppBar;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
@@ -595,7 +593,7 @@ public class MainActivity extends AppCompatActivity {
         if (resultCode != RESULT_OK || data == null) return;
         if (requestCode == ACT_PICK_SPREADSHEET) {
             if (spreadsheetLoading.compareAndSet(false, true)) {
-                runOnUiThread(() -> toast("Reading file…"));
+                runOnUiThread(() -> toast(R.string.toast_reading_file));
                 spreadsheetExec.execute(() -> {
                     try {
                         SpreadsheetParser.Result r = SpreadsheetParser.parse(this, data.getData());
@@ -612,13 +610,13 @@ public class MainActivity extends AppCompatActivity {
                             });
                         }
                     } catch (Throwable t) {
-                        runOnUiThread(() -> toast("Failed to read file: " + t.getMessage()));
+                        runOnUiThread(() -> toast(getString(R.string.file_read_error_detail) + ": " + t.getMessage()));
                     } finally {
                         spreadsheetLoading.set(false);
                     }
                 });
             } else {
-                toast("Already processing a file");
+                toast(R.string.toast_already_processing);
             }
         }
     }
@@ -654,12 +652,12 @@ public class MainActivity extends AppCompatActivity {
                 all.add(new Contact(-1, name == null || name.isEmpty() ? "Unknown" : name, phone));
             }
             if (all.isEmpty()) {
-                toast("No contacts with phone numbers found");
+                toast(R.string.toast_no_contacts_found);
                 return;
             }
             showContactPicker(0, all);
         } catch (Exception e) {
-            toast("Could not read contacts");
+            toast(R.string.toast_could_not_read_contacts);
         }
     }
 
@@ -722,7 +720,7 @@ public class MainActivity extends AppCompatActivity {
         row.setGravity(android.view.Gravity.CENTER_VERTICAL);
 
         MaterialButton btnPrev = new MaterialButton(this);
-        btnPrev.setText("Previous");
+        btnPrev.setText(getString(R.string.contact_page_prev));
         btnPrev.setEnabled(hasPrev);
         btnPrev.setOnClickListener(v -> showContactPicker(page - 1, allContacts));
 
@@ -732,12 +730,12 @@ public class MainActivity extends AppCompatActivity {
         pageInfo.setGravity(android.view.Gravity.CENTER);
 
         MaterialButton btnNext = new MaterialButton(this);
-        btnNext.setText("Next");
+        btnNext.setText(getString(R.string.contact_page_next));
         btnNext.setEnabled(hasNext);
         btnNext.setOnClickListener(v -> showContactPicker(page + 1, allContacts));
 
         MaterialButton btnAddAll = new MaterialButton(this);
-        btnAddAll.setText("Add all on page");
+        btnAddAll.setText(getString(R.string.contact_page_add_all));
         btnAddAll.setOnClickListener(v -> {
             for (Contact c : pageContacts) {
                 if (!existing.contains(c.phone)) picked.add(c.phone);
@@ -755,11 +753,11 @@ public class MainActivity extends AppCompatActivity {
 
         final int[] addedCount = {0};
         MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(this)
-                .setTitle("Select contacts to import")
+                .setTitle(R.string.contact_import_title)
                 .setView(content)
-                .setNegativeButton("Cancel", null)
-                .setNeutralButton("Clear", (d, w) -> { pickerPickedPhones.clear(); showContactPicker(page, allContacts); })
-                .setPositiveButton("Add selected", null);
+                .setNegativeButton(R.string.cancel, null)
+                .setNeutralButton(R.string.clear, (d, w) -> { pickerPickedPhones.clear(); showContactPicker(page, allContacts); })
+                .setPositiveButton(R.string.btn_add_selected, null);
         // Keep the button label in sync with the running pick count
         builder.setOnCancelListener(null);
         AlertDialog dialog = builder.show();
@@ -778,7 +776,7 @@ public class MainActivity extends AppCompatActivity {
                 toast(addedCount[0] + " contacts added");
                 showTab(Tab.CHATS);
             } else {
-                toast("No contacts selected");
+                toast(R.string.toast_no_contacts_selected);
             }
             dialog.dismiss();
         });
@@ -787,7 +785,7 @@ public class MainActivity extends AppCompatActivity {
 
     private void updatePickCount(AlertDialog dialog, int count) {
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setText(
-                count == 0 ? "Add selected" : "Add " + count + " selected");
+                count == 0 ? getString(R.string.btn_add_selected) : getString(R.string.add_selected_count, count));
     }
 
     // ---------- Contact list ----------
@@ -853,7 +851,7 @@ public class MainActivity extends AppCompatActivity {
                 }
             }
         }
-        if (callQueue.isEmpty()) { toast("Select at least one contact"); return; }
+        if (callQueue.isEmpty()) { toast(R.string.toast_select_at_least_one); return; }
         currentIndex = 0;
         showTab(Tab.CALL);
         if (!timerRunning && elapsedBeforePause == 0) {
@@ -1093,7 +1091,7 @@ public class MainActivity extends AppCompatActivity {
             }
         }
 
-        tvQueueProgressTitle.setText("Queue Progress");
+        tvQueueProgressTitle.setText(getString(R.string.queue_progress_title));
         tvQueueProgressCount.setText(completed + " of " + callQueue.size() + " completed");
 
         // Add chips for each item (max 10 to avoid overflow)
@@ -1263,10 +1261,10 @@ public class MainActivity extends AppCompatActivity {
         String[] actions;
         Runnable onAction;
         if (isAutoDialRunning()) {
-            actions = new String[]{"Pause auto-dial", "Stop auto-dial", "End list & view report", "Lock session (biometric)"};
+            actions = new String[]{getString(R.string.pause_session), getString(R.string.toast_auto_dial_stopped), getString(R.string.end_list_report), getString(R.string.biometric_lock_subtitle)};
             onAction = () -> {}; // no-op placeholder; selection handled in onItemClick
             new MaterialAlertDialogBuilder(this)
-                    .setTitle("Session options")
+                    .setTitle(R.string.session_options)
                     .setItems(actions, (dialog, which) -> {
                         if (which == 0) pauseAutoDial();
                         else if (which == 1) stopAutoDial();
@@ -1276,9 +1274,9 @@ public class MainActivity extends AppCompatActivity {
                     .setPositiveButton(android.R.string.cancel, null)
                     .show();
         } else {
-            actions = new String[]{"Resume auto-dial", "End list & view report", "Lock session (biometric)"};
+            actions = new String[]{getString(R.string.resume_session), getString(R.string.end_list_report), getString(R.string.biometric_lock_subtitle)};
             new MaterialAlertDialogBuilder(this)
-                    .setTitle("Session options")
+                    .setTitle(R.string.session_options)
                     .setItems(actions, (dialog, which) -> {
                         if (which == 0) resumeAutoDial();
                         else if (which == 1) showReport();
@@ -1297,7 +1295,7 @@ public class MainActivity extends AppCompatActivity {
             @Override
             public void onAuthenticationError(int errorCode, @NonNull CharSequence errString) {
                 super.onAuthenticationError(errorCode, errString);
-                toast("Biometric lock cancelled: " + errString);
+                toast(getString(R.string.toast_biometric_cancelled) + ": " + errString);
             }
 
             @Override
@@ -1306,21 +1304,21 @@ public class MainActivity extends AppCompatActivity {
                 // Session locked - require biometric to resume
                 isBiometricLocked = true;
                 saveState();
-                toast("Session locked. Biometric required to resume.");
+                toast(R.string.toast_session_locked);
                 refreshActivePanel();
             }
 
             @Override
             public void onAuthenticationFailed() {
                 super.onAuthenticationFailed();
-                toast("Biometric authentication failed");
+                toast(R.string.toast_biometric_failed);
             }
         });
 
         BiometricPrompt.PromptInfo promptInfo = new BiometricPrompt.PromptInfo.Builder()
-                .setTitle("Lock Session")
-                .setSubtitle("Authenticate to lock this dialing session")
-                .setNegativeButtonText("Cancel")
+                .setTitle(getString(R.string.biometric_lock_title))
+                .setSubtitle(getString(R.string.biometric_lock_subtitle))
+                .setNegativeButtonText(getString(R.string.cancel))
                 .build();
 
         biometricPrompt.authenticate(promptInfo);
@@ -1335,7 +1333,7 @@ public class MainActivity extends AppCompatActivity {
                 // Fail-open: biometric unavailable, let user continue without lock
                 isBiometricLocked = false;
                 saveState();
-                toast("Biometric unavailable — session unlocked");
+                toast(R.string.toast_biometric_unavailable);
                 refreshActivePanel();
             }
 
@@ -1344,7 +1342,7 @@ public class MainActivity extends AppCompatActivity {
                 super.onAuthenticationSucceeded(result);
                 isBiometricLocked = false;
                 saveState();
-                toast("Session unlocked");
+                toast(R.string.toast_session_unlocked);
                 refreshActivePanel();
             }
 
@@ -1354,15 +1352,15 @@ public class MainActivity extends AppCompatActivity {
                 // Fail-open on fingerprint mismatch too
                 isBiometricLocked = false;
                 saveState();
-                toast("Biometric failed — session unlocked");
+                toast(R.string.toast_biometric_failed);
                 refreshActivePanel();
             }
         });
 
         BiometricPrompt.PromptInfo promptInfo = new BiometricPrompt.PromptInfo.Builder()
-                .setTitle("Unlock Session")
-                .setSubtitle("Authenticate to resume dialing")
-                .setNegativeButtonText("Cancel")
+                .setTitle(getString(R.string.biometric_unlock_title))
+                .setSubtitle(getString(R.string.biometric_unlock_subtitle))
+                .setNegativeButtonText(getString(R.string.cancel))
                 .build();
 
         biometricPrompt.authenticate(promptInfo);
@@ -1388,15 +1386,15 @@ public class MainActivity extends AppCompatActivity {
             ((ViewGroup) reportCard.getParent()).removeView(reportCard);
         }
         new MaterialAlertDialogBuilder(this)
-            .setTitle("Session Report")
+            .setTitle(R.string.session_report)
             .setView(reportCard)
-            .setPositiveButton("Done", (d, w) -> {
+            .setPositiveButton(R.string.btn_done, (d, w) -> {
                 saveSessionToHistory();
                 if (reportCard != null && reportCard.getParent() == null) {
                     content.addView(reportCard);
                 }
             })
-            .setNegativeButton("Back to calls", (d, w) -> {
+            .setNegativeButton(R.string.btn_back_to_calls, (d, w) -> {
                 if (reportCard != null && reportCard.getParent() == null) {
                     content.addView(reportCard);
                 }
@@ -1410,7 +1408,7 @@ public class MainActivity extends AppCompatActivity {
         HistorySession hs = new HistorySession(label);
         hs.items.addAll(callQueue);
         historyStore.save(hs);
-        toast("Session saved to history");
+        toast(R.string.toast_session_recalled);
     }
 
     private void buildReport() {
@@ -1436,12 +1434,12 @@ public class MainActivity extends AppCompatActivity {
         // groups - build dynamic rows
         LinearLayout rg = reportGroups;
         rg.removeAllViews();
-        rg.addView(makeGroupRow("Answered", "answered", getColorOutcome("answered", false)));
-        rg.addView(makeGroupRow("No answer", "no-answer", getColorOutcome("no-answer", false)));
-        rg.addView(makeGroupRow("Voicemail", "voicemail", getColorOutcome("voicemail", false)));
-        rg.addView(makeGroupRow("Call back", "callback", getColorOutcome("callback", false)));
-        rg.addView(makeGroupRow("Skipped", "skipped", getColorOutcome("skipped", false)));
-        rg.addView(makeGroupRow("Still pending", "pending", ContextCompat.getColor(this, RES_MUTED)));
+        rg.addView(makeGroupRow(getString(R.string.report_legend_answered), "answered", getColorOutcome("answered", false)));
+        rg.addView(makeGroupRow(getString(R.string.report_legend_no_answer), "no-answer", getColorOutcome("no-answer", false)));
+        rg.addView(makeGroupRow(getString(R.string.report_legend_voicemail), "voicemail", getColorOutcome("voicemail", false)));
+        rg.addView(makeGroupRow(getString(R.string.report_legend_callback), "callback", getColorOutcome("callback", false)));
+        rg.addView(makeGroupRow(getString(R.string.report_legend_skipped), "skipped", getColorOutcome("skipped", false)));
+        rg.addView(makeGroupRow(getString(R.string.report_legend_pending), "pending", ContextCompat.getColor(this, RES_MUTED)));
     }
 
     private View makeGroupRow(String title, String statusKey, int color) {
@@ -1487,10 +1485,10 @@ public class MainActivity extends AppCompatActivity {
                 tv.setOnClickListener(clicked -> loadGroup(g));
                 tv.setOnLongClickListener(lv -> {
                     new MaterialAlertDialogBuilder(MainActivity.this)
-                            .setTitle("Delete group?")
-                            .setMessage("Delete \"" + g.name + "\"?")
-                            .setPositiveButton("Delete", (d, w) -> { groupStore.delete(g.name); refreshGroupsList(); })
-                            .setNegativeButton("Cancel", null)
+                            .setTitle(R.string.delete_group_ask)
+                            .setMessage(getString(R.string.delete_group_message_template, g.name))
+                            .setPositiveButton(R.string.btn_delete, (d, w) -> { groupStore.delete(g.name); refreshGroupsList(); })
+                            .setNegativeButton(R.string.cancel, null)
                             .show();
                     return true;
                 });
@@ -1519,28 +1517,28 @@ public class MainActivity extends AppCompatActivity {
 
     private void saveCurrentQueueAsGroup() {
         String name = etGroupName.getText().toString().trim();
-        if (name.isEmpty()) { toast("Enter a group name"); return; }
+        if (name.isEmpty()) { toast(R.string.toast_enter_group_name); return; }
         SavedGroup g = new SavedGroup(name);
         g.items.addAll(callQueue);
         if (groupStore.save(g)) {
             etGroupName.setText("");
             refreshGroupsList();
-            toast("Group saved");
+            toast(R.string.toast_group_saved);
         } else {
-            toast("A group with that name already exists");
+            toast(R.string.toast_group_exists);
         }
     }
 
     private void addManualNumber() {
         String name = etManualName.getText().toString().trim();
         String phone = etManualPhone.getText().toString().trim();
-        if (phone.isEmpty()) { toast("Enter a phone number"); return; }
+        if (phone.isEmpty()) { toast(R.string.toast_enter_phone); return; }
         phone = sanitizePhone(phone);
-        if (countDigits(phone) < 7 || countDigits(phone) > 15) { toast("Enter a valid phone number (7–15 digits)"); return; }
+        if (countDigits(phone) < 7 || countDigits(phone) > 15) { toast(R.string.toast_invalid_phone); return; }
         boolean dup = false;
         for (QueueItem it : callQueue) if (it.phone.equals(phone)) { dup = true; break; }
-        if (dup) { toast("That number is already in the queue"); return; }
-        QueueItem item = new QueueItem(name.isEmpty() ? "Manual entry" : name, phone);
+        if (dup) { toast(R.string.toast_duplicate_number); return; }
+        QueueItem item = new QueueItem(name.isEmpty() ? getString(R.string.name_label) : name, phone);
         callQueue.add(item);
         if (currentIndex == -1) currentIndex = callQueue.size() - 1;
         etManualName.setText(""); etManualPhone.setText("");
@@ -1575,7 +1573,7 @@ public class MainActivity extends AppCompatActivity {
     private void showHistorySessionOptions(HistorySession hs) {
         new MaterialAlertDialogBuilder(this)
             .setTitle(hs.label)
-            .setItems(new String[]{"Recall into queue", "Rename", "Delete"}, (d, which) -> {
+            .setItems(new String[]{getString(R.string.history_recall), getString(R.string.history_rename), getString(R.string.history_delete)}, (d, which) -> {
                 switch (which) {
                     case 0: recallHistorySession(hs); break;
                     case 1: renameHistorySession(hs); break;
@@ -1597,38 +1595,38 @@ public class MainActivity extends AppCompatActivity {
         refreshActivePanel();
         startTimer();
         saveState();
-        toast("Session recalled into queue");
+        toast(R.string.toast_session_recalled);
     }
 
     private void renameHistorySession(HistorySession hs) {
         final EditText input = new EditText(this);
         input.setText(hs.label);
         new MaterialAlertDialogBuilder(this)
-            .setTitle("Rename session")
+            .setTitle(R.string.rename_session)
             .setView(input)
-            .setPositiveButton("Save", (d, w) -> {
+            .setPositiveButton(R.string.save, (d, w) -> {
                 String newLabel = input.getText().toString().trim();
                 if (!newLabel.isEmpty()) {
                     hs.label = newLabel;
                     historyStore.save(hs);
                     refreshHistoryList();
-                    toast("Session renamed");
+                    toast(R.string.toast_session_renamed);
                 }
             })
-            .setNegativeButton("Cancel", null)
+            .setNegativeButton(R.string.cancel, null)
             .show();
     }
 
     private void deleteHistorySession(HistorySession hs) {
         new MaterialAlertDialogBuilder(this)
-            .setTitle("Delete session?")
-            .setMessage("This cannot be undone.")
-            .setPositiveButton("Delete", (d, w) -> {
+            .setTitle(R.string.delete_session_ask)
+            .setMessage(R.string.delete_session_body)
+            .setPositiveButton(R.string.btn_delete, (d, w) -> {
                 historyStore.delete(hs.id);
                 refreshHistoryList();
-                toast("Session deleted");
+                toast(R.string.toast_session_deleted);
             })
-            .setNegativeButton("Cancel", null)
+            .setNegativeButton(R.string.cancel, null)
             .show();
     }
 
@@ -1647,8 +1645,8 @@ public class MainActivity extends AppCompatActivity {
     private void copyReport() {
         String text = generateReportText();
         android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
-        cm.setPrimaryClip(android.content.ClipData.newPlainText("report", text));
-        toast("Report copied to clipboard");
+        cm.setPrimaryClip(android.content.ClipData.newPlainText(getString(R.string.app_name), text));
+        toast(R.string.toast_report_copied);
     }
 
     private void sendWhatsApp() {
@@ -1663,7 +1661,7 @@ public class MainActivity extends AppCompatActivity {
             Intent i2 = new Intent(Intent.ACTION_SEND);
             i2.setType("text/plain");
             i2.putExtra(Intent.EXTRA_TEXT, text);
-            startActivity(Intent.createChooser(i2, "Share report"));
+            startActivity(Intent.createChooser(i2, getString(R.string.share_report)));
         }
     }
 
@@ -1677,14 +1675,14 @@ public class MainActivity extends AppCompatActivity {
         try (FileOutputStream fos = new FileOutputStream(f)) {
             fos.write(text.getBytes());
         } catch (Exception e) {
-            toast("Failed to write file");
+            toast(R.string.toast_write_failed);
             return;
         }
         Intent share = new Intent(Intent.ACTION_SEND);
         share.setType("csv".equals(format) ? "text/csv" : "text/plain");
         share.putExtra(Intent.EXTRA_STREAM, androidx.core.content.FileProvider.getUriForFile(this, getPackageName() + ".provider", f));
         share.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-        startActivity(Intent.createChooser(share, "Save report"));
+        startActivity(Intent.createChooser(share, getString(R.string.save_report)));
     }
 
     private String generateReportText() {
@@ -1724,10 +1722,10 @@ public class MainActivity extends AppCompatActivity {
 
     private void confirmNewSession() {
         new MaterialAlertDialogBuilder(this)
-                .setTitle("New session?")
-                .setMessage("Start a new session? This clears the current queue and report.")
-                .setPositiveButton("Yes", (d, w) -> resetApp())
-                .setNegativeButton("No", null)
+                .setTitle(R.string.new_session_ask)
+                .setMessage(R.string.new_session_confirm)
+                .setPositiveButton(R.string.btn_yes, (d, w) -> resetApp())
+                .setNegativeButton(R.string.cancel, null)
                 .show();
     }
 
@@ -1798,9 +1796,9 @@ public class MainActivity extends AppCompatActivity {
         QueueItem item = callQueue.get(position);
         String[] options;
         if ("pending".equals(item.status)) {
-            options = new String[]{"Move to top", "Remove from queue", "View details"};
+            options = new String[]{getString(R.string.queue_move_top), getString(R.string.queue_remove), getString(R.string.queue_view_details)};
         } else {
-            options = new String[]{"View details", "Undo outcome"};
+            options = new String[]{getString(R.string.queue_view_details), getString(R.string.queue_undo_outcome)};
         }
 
         new MaterialAlertDialogBuilder(this)
@@ -1883,18 +1881,18 @@ public class MainActivity extends AppCompatActivity {
     private void showContactDetails(QueueItem item) {
         new MaterialAlertDialogBuilder(this)
                 .setTitle(item.name)
-                .setMessage("Phone: " + item.phone + "\nStatus: " + item.status + (item.note != null && !item.note.isEmpty() ? "\nNote: " + item.note : ""))
+                .setMessage(getString(R.string.details_phone) + ": " + item.phone + "\n" + getString(R.string.details_status) + ": " + item.status + (item.note != null && !item.note.isEmpty() ? "\n" + getString(R.string.details_note) + ": " + item.note : ""))
                 .setPositiveButton(R.string.copy, (dialog, which) -> {
                     android.content.ClipboardManager clipboard = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
-                    clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Phone", item.phone));
-                    toast("Phone number copied");
+                    clipboard.setPrimaryClip(android.content.ClipData.newPlainText(getString(R.string.app_name), item.phone));
+                    toast(R.string.toast_contact_details_copied);
                 })
                 .setNegativeButton(android.R.string.ok, null)
                 .show();
     }
 
     private void showSaveGroupDialog() {
-        if (callQueue.isEmpty()) { toast("Nothing to save"); return; }
+        if (callQueue.isEmpty()) { toast(R.string.toast_nothing_to_save); return; }
         android.widget.EditText input = new android.widget.EditText(this);
         input.setHint(R.string.save_group_name);
         input.setSingleLine(true);
@@ -1910,13 +1908,13 @@ public class MainActivity extends AppCompatActivity {
                 .setView(wrap)
                 .setPositiveButton(R.string.save, (d, w) -> {
                     String name = input.getText().toString().trim();
-                    if (name.isEmpty()) { toast("Enter a group name"); return; }
+                    if (name.isEmpty()) { toast(R.string.toast_enter_group_name); return; }
                     SavedGroup g = new SavedGroup(name);
                     g.items.addAll(callQueue);
                     if (groupStore.save(g)) {
-                        toast("Group saved");
+                        toast(R.string.toast_group_saved);
                     } else {
-                        toast("A group with that name already exists");
+                        toast(R.string.toast_group_exists);
                     }
                 })
                 .setNegativeButton(android.R.string.cancel, null)
@@ -1928,14 +1926,14 @@ public class MainActivity extends AppCompatActivity {
     /** Start auto-dial from the beginning of the queue */
     private void startAutoDial() {
         if (callQueue.isEmpty()) {
-            toast("Queue is empty");
+            toast(R.string.toast_queue_empty);
             return;
         }
 
         // Find first pending item
         int firstPending = findNextPending(-1);
         if (firstPending < 0) {
-            toast("No pending calls in queue");
+            toast(R.string.toast_no_pending_calls);
             return;
         }
 
@@ -1966,7 +1964,7 @@ public class MainActivity extends AppCompatActivity {
         if (currentIndex < 0 || currentIndex >= callQueue.size()) {
             autoDialState = AutoDialState.COMPLETED;
             refreshActivePanel();
-            toast("All calls completed");
+            toast(R.string.toast_all_completed);
             return;
         }
 
@@ -2088,7 +2086,7 @@ public class MainActivity extends AppCompatActivity {
         autoDialState = AutoDialState.STOPPED;
         currentIndex = -1;
         refreshActivePanel();
-        toast("Auto-dial stopped");
+        toast(R.string.toast_auto_dial_stopped);
     }
 
     /** Check if auto-dial is running (not idle/stopped/completed) */
@@ -2106,10 +2104,10 @@ public class MainActivity extends AppCompatActivity {
         SessionStore.Saved s = sessionStore.load();
         if (s == null || s.queue.isEmpty()) return;
         runOnUiThread(() -> new MaterialAlertDialogBuilder(this)
-                .setTitle("Resume last session?")
-                .setMessage("Found an incomplete session from your last visit. Restore it?")
-                .setPositiveButton("Resume", (d, w) -> confirmRestoreSession(s))
-                .setNegativeButton("Start fresh", (d, w) -> {
+                .setTitle(R.string.resume_session_ask)
+                .setMessage(R.string.resume_session_body)
+                .setPositiveButton(R.string.btn_resume, (d, w) -> confirmRestoreSession(s))
+                .setNegativeButton(R.string.btn_start_fresh, (d, w) -> {
                     sessionStore.clear();
                     showTab(Tab.CHATS);
                 })
@@ -2137,6 +2135,10 @@ public class MainActivity extends AppCompatActivity {
 
     private void toast(String msg) {
         Toast.makeText(this, msg, Toast.LENGTH_SHORT).show();
+    }
+
+    private void toast(int resId) {
+        Toast.makeText(this, getString(resId), Toast.LENGTH_SHORT).show();
     }
 
     @Override
