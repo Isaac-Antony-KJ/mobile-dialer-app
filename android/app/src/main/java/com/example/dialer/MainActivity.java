@@ -62,6 +62,7 @@ import java.util.ArrayList;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
@@ -130,7 +131,7 @@ public class MainActivity extends AppCompatActivity {
 
     private final List<Contact> masterContacts = new ArrayList<>();
     private final List<Contact> filteredContacts = new ArrayList<>();
-    private final Set<Integer> selectedIds = new HashSet<>();
+    private final Set<Integer> selectedIds = new LinkedHashSet<>();
     private final List<QueueItem> callQueue = new ArrayList<>();
     private final List<SessionStore.UndoEntry> undoHistory = new ArrayList<>();
 
@@ -171,6 +172,7 @@ public class MainActivity extends AppCompatActivity {
     private TextView tvCallTimerCollapsed;
     private TextView tvCallStatusCollapsed;
     private View pulseRing;
+    private android.animation.Animator currentPulseAnim;
     private View callStatusBadge;
     private View heroExpanded;
     private View toolbarCollapsed;
@@ -933,7 +935,10 @@ public class MainActivity extends AppCompatActivity {
             boolean callInProgress = autoDialState == AutoDialState.DIALING || autoDialState == AutoDialState.CALL_ACTIVE;
             pulseRing.setVisibility(callInProgress ? View.VISIBLE : View.GONE);
             callStatusBadge.setVisibility(callInProgress ? View.VISIBLE : View.GONE);
-            if (callInProgress) {
+            if (!callInProgress) {
+                if (currentPulseAnim != null) { currentPulseAnim.cancel(); currentPulseAnim = null; }
+                pulseRing.setScaleX(1f); pulseRing.setScaleY(1f); pulseRing.setAlpha(0.6f);
+            } else if (currentPulseAnim == null) {
                 startPulseAnimation();
             }
 
@@ -997,6 +1002,8 @@ public class MainActivity extends AppCompatActivity {
         timerRunning = false;
         timer.cancel();
         timer = null;
+        if (currentPulseAnim != null) { currentPulseAnim.cancel(); currentPulseAnim = null; }
+        if (pulseRing != null) { pulseRing.setScaleX(1f); pulseRing.setScaleY(1f); pulseRing.setAlpha(0.6f); }
         timerPill.setVisibility(View.VISIBLE);
         refreshActivePanel();
     }
@@ -1014,25 +1021,25 @@ public class MainActivity extends AppCompatActivity {
 
     private void startPulseAnimation() {
         if (pulseRing == null) return;
-        // Scale animation for pulse ring
-        pulseRing.animate()
-                .scaleX(1.5f)
-                .scaleY(1.5f)
-                .alpha(0f)
-                .setDuration(1500)
-                .setListener(new android.animation.AnimatorListenerAdapter() {
-                    @Override
-                    public void onAnimationEnd(android.animation.Animator animation) {
-                        // Reset and repeat
-                        pulseRing.setScaleX(1f);
-                        pulseRing.setScaleY(1f);
-                        pulseRing.setAlpha(0.6f);
-                        if (timerRunning) {
-                            startPulseAnimation();
-                        }
-                    }
-                })
-                .start();
+        if (currentPulseAnim != null) { currentPulseAnim.cancel(); currentPulseAnim = null; }
+        final android.animation.ObjectAnimator scale = android.animation.ObjectAnimator.ofFloat(pulseRing, "scaleX", 1f, 1.5f);
+        final android.animation.ObjectAnimator scaleY = android.animation.ObjectAnimator.ofFloat(pulseRing, "scaleY", 1f, 1.5f);
+        final android.animation.ObjectAnimator alpha = android.animation.ObjectAnimator.ofFloat(pulseRing, "alpha", 0.6f, 0f);
+        scale.setDuration(1500); scaleY.setDuration(1500); alpha.setDuration(1500);
+        scale.start(); scaleY.start(); alpha.start();
+        currentPulseAnim = new android.animation.AnimatorSet();
+        ((android.animation.AnimatorSet) currentPulseAnim).playTogether(scale, scaleY, alpha);
+        currentPulseAnim.addListener(new android.animation.AnimatorListenerAdapter() {
+            @Override
+            public void onAnimationEnd(android.animation.Animator animation) {
+                pulseRing.setScaleX(1f); pulseRing.setScaleY(1f); pulseRing.setAlpha(0.6f);
+                boolean stillActive = (autoDialState == AutoDialState.DIALING || autoDialState == AutoDialState.CALL_ACTIVE) && timerRunning;
+                if (stillActive) {
+                    startPulseAnimation();
+                } else { currentPulseAnim = null; }
+            }
+        });
+        currentPulseAnim.start();
     }
 
     private void updateQueueProgressChips() {
@@ -1142,6 +1149,7 @@ public class MainActivity extends AppCompatActivity {
         undoEntry.index = currentIndex;
         undoEntry.previousStatus = it.status;
         undoEntry.previousNote = it.note;
+        undoEntry.type = "STATUS";
         undoHistory.add(undoEntry);
 
         it.status = status;
@@ -1180,7 +1188,18 @@ public class MainActivity extends AppCompatActivity {
 
     private void updateNote(String note) {
         if (currentIndex >= 0 && currentIndex < callQueue.size()) {
-            callQueue.get(currentIndex).note = note;
+            QueueItem it = callQueue.get(currentIndex);
+            if (it.note == null || !it.note.equals(note)) {
+                SessionStore.UndoEntry undoEntry = new SessionStore.UndoEntry();
+                undoEntry.index = currentIndex;
+                undoEntry.previousStatus = "pending";
+                undoEntry.previousNote = it.note;
+                undoEntry.type = "NOTE";
+                undoHistory.add(undoEntry);
+                it.note = note;
+                btnBack.setEnabled(!undoHistory.isEmpty());
+                btnBack.setVisibility(!undoHistory.isEmpty() ? View.VISIBLE : View.GONE);
+            }
             saveState();
         }
     }
@@ -1188,14 +1207,19 @@ public class MainActivity extends AppCompatActivity {
     private void undoLast() {
         if (undoHistory.isEmpty()) return;
         SessionStore.UndoEntry u = undoHistory.remove(undoHistory.size() - 1);
-        if (u.index >= 0 && u.index < callQueue.size()) {
-            QueueItem it = callQueue.get(u.index);
+        if (u.index < 0 || u.index >= callQueue.size()) return;
+        QueueItem it = callQueue.get(u.index);
+        if ("NOTE".equals(u.type)) {
+            // Note-only undo: preserve current status
+            it.note = u.previousNote;
+        } else {
+            // STATUS / REMOVE undo: restore both status and note
             it.status = u.previousStatus;
             it.note = u.previousNote;
-            currentIndex = u.index;
-            refreshActivePanel();
-            saveState();
         }
+        currentIndex = u.index;
+        refreshActivePanel();
+        saveState();
     }
 
     private void showPauseEndModal() {
@@ -1805,10 +1829,13 @@ public class MainActivity extends AppCompatActivity {
             currentIndex--;
         }
 
+        // Capture old index before removal shifts later entries
+        int removedAt = position;
         SessionStore.UndoEntry undoEntry = new SessionStore.UndoEntry();
-        undoEntry.index = position;
+        undoEntry.index = removedAt;
         undoEntry.previousStatus = item.status;
         undoEntry.previousNote = item.note;
+        undoEntry.type = "REMOVE";
         undoHistory.add(undoEntry);
         refreshQueueList();
         refreshActivePanel();

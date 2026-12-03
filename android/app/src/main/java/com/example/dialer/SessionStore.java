@@ -21,6 +21,8 @@ public final class SessionStore {
         public int index;
         public String previousStatus;
         public String previousNote;
+        /** "STATUS" for logOutcome, "NOTE" for note edits. */
+        public String type = "STATUS";
     }
 
     private final SharedPreferences sp;
@@ -44,6 +46,7 @@ public final class SessionStore {
                 w.name("i").value(u.index);
                 w.name("s").value(u.previousStatus);
                 w.name("n").value(u.previousNote == null ? "" : u.previousNote);
+                w.name("t").value(u.type == null ? "STATUS" : u.type);
                 w.endObject();
             }
             w.endArray();
@@ -103,6 +106,7 @@ public final class SessionStore {
                             if (f.equals("i")) u.index = (int) jr.nextLong();
                             else if (f.equals("s")) u.previousStatus = jr.nextString();
                             else if (f.equals("n")) u.previousNote = jr.nextString();
+                            else if (f.equals("t")) u.type = jr.hasNext() ? jr.nextString() : "STATUS";
                             else jr.skipValue();
                         }
                         jr.endObject();
