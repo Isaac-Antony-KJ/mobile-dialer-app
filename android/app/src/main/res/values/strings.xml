@@ -207,4 +207,6 @@
     <string name="report_legend_callback">Call back</string>
     <string name="report_legend_skipped">Skipped</string>
     <string name="report_legend_pending">Still pending</string>
+    <string name="phone_state_denied_msg">Auto-advance requires phone-state permission; auto-dial is limited without it.</string>
+    <string name="xls_legacy_msg">Please save this file as .xlsx or .csv — older .xls format is not supported.</string>
 </resources>

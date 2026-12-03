@@ -79,7 +79,6 @@ dependencies {
     implementation 'androidx.constraintlayout:constraintlayout:2.1.4'
     // Biometric prompt for P1 security
     implementation 'androidx.biometric:biometric:1.2.0-alpha03'
-    // Apache POI for Excel import (P2)
-    implementation 'org.apache.poi:poi:5.3.0'
-    implementation 'org.apache.poi:poi-ooxml:5.3.0'
+    // Minimal XML pull parser for .xlsx without heavy POI dependency
+    implementation 'net.sf.kxml:kxml2:2.3.0'
 }

@@ -8,6 +8,7 @@ import android.content.pm.PackageManager;
 import android.database.Cursor;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.provider.ContactsContract;
 import android.text.Editable;
@@ -41,6 +42,7 @@ import androidx.biometric.BiometricPrompt;
 import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import com.google.android.material.bottomappbar.BottomAppBar;
@@ -55,6 +57,7 @@ import com.google.android.material.textfield.TextInputLayout;
 import android.widget.ImageView;
 import android.telephony.PhoneStateListener;
 import android.telephony.TelephonyManager;
+import android.telephony.TelephonyCallback;
 
 import com.google.android.material.imageview.ShapeableImageView;
 
@@ -77,6 +80,7 @@ public class MainActivity extends AppCompatActivity {
     // ---------- Constants ----------
     private static final int PERM_READ_CONTACTS = 101;
     private static final int PERM_CALL_PHONE = 102;
+    private static final int PERM_READ_PHONE_STATE = 103;
     private static final int ACT_PICK_SPREADSHEET = 201;
 
     private static final String PREFS_THEME = "queue_dialer_theme";
@@ -131,6 +135,8 @@ public class MainActivity extends AppCompatActivity {
     // Call-end detection via telephony state
     private TelephonyManager telephonyManager;
     private PhoneStateListener phoneStateListener;
+    private TelephonyCallback phoneStateCallback;
+    private boolean _telephonyRegistered = false;
 
     private final List<Contact> masterContacts = new ArrayList<>();
     private final List<Contact> filteredContacts = new ArrayList<>();
@@ -260,7 +266,7 @@ public class MainActivity extends AppCompatActivity {
         setupListeners();
         setupBottomNav();
         showTab(Tab.CHATS);
-        registerTelephonyListener();
+        _deferredRegisterTelephonyIfNeeded();
     }
 
     private void bindViews() {
@@ -2144,7 +2150,7 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
-        registerTelephonyListener();
+        _maybeRegisterTelephony();
     }
 
     @Override
@@ -2183,33 +2189,79 @@ public class MainActivity extends AppCompatActivity {
             openContactMultiSelect();
         } else if (code == PERM_CALL_PHONE && grants.length > 0 && grants[0] == PackageManager.PERMISSION_GRANTED) {
             autoDialCurrent(); // permission just granted — place the call
+        } else if (code == PERM_READ_PHONE_STATE && grants.length > 0 && grants[0] == PackageManager.PERMISSION_GRANTED) {
+            _telephonyRegistered = false;
+            registerTelephonyListener();
         }
     }
 
-    // ========== CALL-END DETECTION ==========
+    // ========== TELEPHONY (Call-End Detection) ==========
+
+    /** Called from onCreate after permissions are known; requests READ_PHONE_STATE if needed. */
+    private void _deferredRegisterTelephonyIfNeeded() {
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_PHONE_STATE)
+                == PackageManager.PERMISSION_GRANTED) {
+            _telephonyRegistered = false;
+            registerTelephonyListener();
+        } else {
+            ActivityCompat.requestPermissions(this,
+                    new String[]{Manifest.permission.READ_PHONE_STATE},
+                    PERM_READ_PHONE_STATE);
+        }
+    }
+
+    /** One-shot registration in onResume; safely skips if already registered or permission denied. */
+    private void _maybeRegisterTelephony() {
+        if (_telephonyRegistered) return;
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_PHONE_STATE)
+                != PackageManager.PERMISSION_GRANTED) {
+            // Permission denied at runtime (possibly permanently). Show a toast once.
+            // We avoid repeated dialogs by only requesting in onCreate via _deferredRegister*.
+            return;
+        }
+        try {
+            unregisterTelephonyListener(); // idempotent guard
+            registerTelephonyListener();
+            _telephonyRegistered = true;
+        } catch (SecurityException e) {
+            // Permission revoked between check and request — gracefully skip.
+        }
+    }
 
     @SuppressWarnings("deprecation")
     private void registerTelephonyListener() {
         telephonyManager = (TelephonyManager) getSystemService(TELEPHONY_SERVICE);
         if (telephonyManager == null) return;
-        // Listen for CALL_STATE_IDLE on all API levels (API 31+ has TelephonyCallback,
-        // but PhoneStateListener works everywhere and keeps the code simple).
-        phoneStateListener = new PhoneStateListener() {
-            @Override
-            public void onCallStateChanged(int state, String phoneNumber) {
-                if (state == TelephonyManager.CALL_STATE_IDLE) {
-                    onCallEndedByTelephony();
+        try {
+            // Use PhoneStateListener on all supported API levels (26+).
+            // READ_PHONE_STATE is requested before this point; SecurityException is caught below.
+            phoneStateListener = new PhoneStateListener() {
+                @Override
+                public void onCallStateChanged(int state, String phoneNumber) {
+                    if (state == TelephonyManager.CALL_STATE_IDLE) {
+                        onCallEndedByTelephony();
+                    }
                 }
-            }
-        };
-        telephonyManager.listen(phoneStateListener, PhoneStateListener.LISTEN_CALL_STATE);
+            };
+            telephonyManager.listen(phoneStateListener, PhoneStateListener.LISTEN_CALL_STATE);
+            _telephonyRegistered = true;
+        } catch (SecurityException e) {
+            // Permission was denied at runtime — fall back gracefully.
+            _telephonyRegistered = false;
+            toast(R.string.phone_state_denied_msg);
+        }
     }
 
     @SuppressWarnings("deprecation")
     private void unregisterTelephonyListener() {
         if (telephonyManager == null || phoneStateListener == null) return;
-        telephonyManager.listen(phoneStateListener, PhoneStateListener.LISTEN_NONE);
+        try {
+            telephonyManager.listen(phoneStateListener, PhoneStateListener.LISTEN_NONE);
+        } catch (SecurityException ignored) {
+            // Listener may have already been unregistered or permission revoked.
+        }
         phoneStateListener = null;
+        _telephonyRegistered = false;
     }
 
     private void onCallEndedByTelephony() {
@@ -2219,4 +2271,6 @@ public class MainActivity extends AppCompatActivity {
             }
         });
     }
+
+    // ========== CALL-END DETECTION ==========
 }
