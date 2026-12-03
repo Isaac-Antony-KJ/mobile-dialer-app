@@ -105,6 +105,44 @@
                     android:textColor="?attr/colorOnSurface" />
             </com.google.android.material.card.MaterialCardView>
 
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/btn_save_group_header"
+                android:layout_width="34dp"
+                android:layout_height="34dp"
+                android:visibility="gone"
+                app:cardCornerRadius="@dimen/radius_full"
+                app:cardBackgroundColor="?attr/colorPrimaryContainer"
+                android:clickable="true"
+                android:focusable="true"
+                android:contentDescription="@string/save_group">
+
+                <TextView
+                    android:layout_width="34dp"
+                    android:layout_height="34dp"
+                    android:gravity="center"
+                    android:text="💾"
+                    android:textSize="16sp" />
+            </com.google.android.material.card.MaterialCardView>
+
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/btn_clear_queue_header"
+                android:layout_width="34dp"
+                android:layout_height="34dp"
+                android:visibility="gone"
+                app:cardCornerRadius="@dimen/radius_full"
+                app:cardBackgroundColor="?attr/colorErrorContainer"
+                android:clickable="true"
+                android:focusable="true"
+                android:contentDescription="@string/clear_queue">
+
+                <TextView
+                    android:layout_width="34dp"
+                    android:layout_height="34dp"
+                    android:gravity="center"
+                    android:text="🗑️"
+                    android:textSize="16sp" />
+            </com.google.android.material.card.MaterialCardView>
+
         </LinearLayout>
     </LinearLayout>
 

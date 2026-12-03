@@ -39,6 +39,11 @@ import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 import androidx.biometric.BiometricPrompt;
 import java.util.concurrent.Executor;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ExecutorService;
 
 import com.google.android.material.bottomappbar.BottomAppBar;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
@@ -146,6 +151,10 @@ public class MainActivity extends AppCompatActivity {
     private TextView timerText;
     private View timerDot;
     private View themeBtn;
+    private View btnSaveGroupHeader;
+    private View btnClearQueueHeader;
+    private final ExecutorService spreadsheetExec = Executors.newSingleThreadExecutor();
+    private final AtomicBoolean spreadsheetLoading = new AtomicBoolean(false);
 
     // Upload/Contacts tab (fragment_upload.xml)
     private MaterialCardView cardImportContacts;
@@ -358,6 +367,8 @@ public class MainActivity extends AppCompatActivity {
         timerText = findViewById(R.id.timer_text);
         timerDot = findViewById(R.id.timer_dot);
         themeBtn = findViewById(R.id.theme_btn);
+        btnSaveGroupHeader = findViewById(R.id.btn_save_group_header);
+        btnClearQueueHeader = findViewById(R.id.btn_clear_queue_header);
 
         // Add all tab views to container (reportCard is shown in a dialog, not added here)
         content.addView(uploadCard);
@@ -430,6 +441,10 @@ public class MainActivity extends AppCompatActivity {
         historyCard.setVisibility(isHistory ? View.VISIBLE : View.GONE);
         reportCard.setVisibility(View.GONE); // report shown modally
 
+        boolean showHeaderBtns = isQueue && !callQueue.isEmpty();
+        btnSaveGroupHeader.setVisibility(showHeaderBtns ? View.VISIBLE : View.GONE);
+        btnClearQueueHeader.setVisibility(showHeaderBtns ? View.VISIBLE : View.GONE);
+
         // Refresh tab-specific content
         if (isChats) {
             refreshMasterList();
@@ -453,6 +468,10 @@ public class MainActivity extends AppCompatActivity {
             applyTheme();
             recreate(); // easiest way to re-inflate with new theme
         });
+
+        // Header quick-actions (queue-specific)
+        btnSaveGroupHeader.setOnClickListener(v -> showSaveGroupDialog());
+        btnClearQueueHeader.setOnClickListener(v -> confirmClearQueue());
 
         // Upload tab - Import contacts card
         cardImportContacts.setOnClickListener(v -> openContactMultiSelect());
@@ -575,14 +594,32 @@ public class MainActivity extends AppCompatActivity {
         super.onActivityResult(requestCode, resultCode, data);
         if (resultCode != RESULT_OK || data == null) return;
         if (requestCode == ACT_PICK_SPREADSHEET) {
-            SpreadsheetParser.Result r = SpreadsheetParser.parse(this, data.getData());
-            if (r.error != null) { toast(r.error); return; }
-            masterContacts.clear();
-            masterContacts.addAll(r.contacts);
-            selectedIds.clear();
-            chatsShowingSearch = !r.contacts.isEmpty();
-            filterContacts("");
-            showTab(Tab.CHATS);
+            if (spreadsheetLoading.compareAndSet(false, true)) {
+                runOnUiThread(() -> toast("Reading file…"));
+                spreadsheetExec.execute(() -> {
+                    try {
+                        SpreadsheetParser.Result r = SpreadsheetParser.parse(this, data.getData());
+                        if (r.error != null) {
+                            runOnUiThread(() -> toast(r.error));
+                        } else {
+                            runOnUiThread(() -> {
+                                masterContacts.clear();
+                                masterContacts.addAll(r.contacts);
+                                selectedIds.clear();
+                                chatsShowingSearch = !r.contacts.isEmpty();
+                                filterContacts("");
+                                showTab(Tab.CHATS);
+                            });
+                        }
+                    } catch (Throwable t) {
+                        runOnUiThread(() -> toast("Failed to read file: " + t.getMessage()));
+                    } finally {
+                        spreadsheetLoading.set(false);
+                    }
+                });
+            } else {
+                toast("Already processing a file");
+            }
         }
     }
 
@@ -1644,7 +1681,7 @@ public class MainActivity extends AppCompatActivity {
             return;
         }
         Intent share = new Intent(Intent.ACTION_SEND);
-        share.setType("text/plain");
+        share.setType("csv".equals(format) ? "text/csv" : "text/plain");
         share.putExtra(Intent.EXTRA_STREAM, androidx.core.content.FileProvider.getUriForFile(this, getPackageName() + ".provider", f));
         share.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
         startActivity(Intent.createChooser(share, "Save report"));
@@ -1857,9 +1894,33 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void showSaveGroupDialog() {
-        // Reuse existing save group dialog from groups tab
-        // This will be implemented when we enhance the groups tab
-        toast("Save group coming soon");
+        if (callQueue.isEmpty()) { toast("Nothing to save"); return; }
+        android.widget.EditText input = new android.widget.EditText(this);
+        input.setHint(R.string.save_group_name);
+        input.setSingleLine(true);
+        android.widget.LinearLayout wrap = new android.widget.LinearLayout(this);
+        wrap.setOrientation(LinearLayout.VERTICAL);
+        wrap.addView(input, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT));
+        wrap.setPadding(60, 24, 60, 12);
+        new android.app.AlertDialog.Builder(this)
+                .setTitle(R.string.save_group)
+                .setMessage(R.string.save_group_body)
+                .setView(wrap)
+                .setPositiveButton(R.string.save, (d, w) -> {
+                    String name = input.getText().toString().trim();
+                    if (name.isEmpty()) { toast("Enter a group name"); return; }
+                    SavedGroup g = new SavedGroup(name);
+                    g.items.addAll(callQueue);
+                    if (groupStore.save(g)) {
+                        toast("Group saved");
+                    } else {
+                        toast("A group with that name already exists");
+                    }
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
     }
 
     // ========== AUTO-DIAL STATE MACHINE ==========

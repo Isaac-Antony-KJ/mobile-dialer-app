@@ -74,6 +74,7 @@
     <string name="save_group">Save queue as group</string>
     <string name="group_name">Group name</string>
     <string name="group_name_hint">e.g. Friday GOTV calls</string>
+    <string name="save_group_name">Group name</string>
     <string name="save">Save</string>
     <string name="load_group">Load group</string>
     <string name="delete_group">Delete</string>
