@@ -3,6 +3,7 @@ package com.example.dialer;
 import android.Manifest;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.database.Cursor;
 import android.graphics.drawable.GradientDrawable;
@@ -362,11 +363,19 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void loadTheme() {
-        darkMode = getSharedPreferences(PREFS_THEME, Context.MODE_PRIVATE).getBoolean("dark", false);
+        SharedPreferences sp = getSharedPreferences(PREFS_THEME, Context.MODE_PRIVATE);
+        try {
+            darkMode = sp.getBoolean("dark", false);
+        } catch (ClassCastException e) {
+            // Legacy installs wrote "true"/"false" as a String — heal in-place.
+            String s = sp.getString("dark", "false");
+            darkMode = Boolean.parseBoolean(s);
+            sp.edit().putBoolean("dark", darkMode).apply();
+        }
     }
 
     private void saveTheme(boolean dark) {
-        getSharedPreferences(PREFS_THEME, Context.MODE_PRIVATE).edit().putString("dark", Boolean.toString(dark)).apply();
+        getSharedPreferences(PREFS_THEME, Context.MODE_PRIVATE).edit().putBoolean("dark", dark).apply();
     }
 
     private void applyTheme() {

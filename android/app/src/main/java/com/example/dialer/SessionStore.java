@@ -75,8 +75,13 @@ public final class SessionStore {
     }
 
     public Saved load() {
-        String raw = sp.getString(KEY, "");
-        if (raw.isEmpty()) return null;
+        String raw;
+        try {
+            raw = sp.getString(KEY, "");
+        } catch (Throwable e) {
+            return null;
+        }
+        if (raw == null || raw.isEmpty()) return null;
         try {
             JsonReader jr = new JsonReader(new StringReader(raw));
             Saved s = new Saved();

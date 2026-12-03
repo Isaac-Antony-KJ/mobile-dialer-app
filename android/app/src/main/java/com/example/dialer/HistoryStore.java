@@ -23,8 +23,13 @@ public final class HistoryStore {
     }
 
     public List<HistorySession> loadAll() {
-        String raw = sp.getString(KEY, "");
-        if (raw.isEmpty()) return new ArrayList<>();
+        String raw;
+        try {
+            raw = sp.getString(KEY, "");
+        } catch (Throwable e) {
+            return new ArrayList<>();
+        }
+        if (raw == null || raw.isEmpty()) return new ArrayList<>();
         try {
             return readAll(new StringReader(raw));
         } catch (Exception e) {

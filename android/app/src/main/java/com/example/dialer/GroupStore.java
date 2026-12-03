@@ -46,8 +46,13 @@ public final class GroupStore {
     }
 
     public List<SavedGroup> loadAll() {
-        String raw = sp.getString(KEY_LIST, "");
-        if (raw.isEmpty()) return new ArrayList<>();
+        String raw;
+        try {
+            raw = sp.getString(KEY_LIST, "");
+        } catch (Throwable e) {
+            return new ArrayList<>();
+        }
+        if (raw == null || raw.isEmpty()) return new ArrayList<>();
         try {
             return readAll(new java.io.StringReader(raw));
         } catch (Exception e) {
