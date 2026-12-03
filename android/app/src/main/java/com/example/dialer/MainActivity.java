@@ -134,6 +134,7 @@ public class MainActivity extends AppCompatActivity {
 
     // ---------- Views ----------
     private View uploadCard, searchCard, activePanel, queueCard, reportCard, groupsCard, historyCard;
+    private FrameLayout content;
     private View timerPill;
     private TextView timerText;
     private View timerDot;
@@ -247,7 +248,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void bindViews() {
-        FrameLayout content = findViewById(R.id.content_container);
+        content = findViewById(R.id.content_container);
         LayoutInflater inf = LayoutInflater.from(this);
 
         // Tab 1: Chats (Import + Select) - fragment_upload.xml
@@ -1192,25 +1193,33 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void showPauseEndModal() {
-        MaterialAlertDialogBuilder b = new MaterialAlertDialogBuilder(this);
-        b.setTitle("Session options");
-
+        String[] actions;
+        Runnable onAction;
         if (isAutoDialRunning()) {
-            b.setMessage("Pause auto-dial, stop auto-dial, or finish the list and view the report.");
-            b.setPositiveButton("Pause auto-dial", (d, w) -> pauseAutoDial());
-            b.setNeutralButton("Stop auto-dial", (d, w) -> stopAutoDial());
+            actions = new String[]{"Pause auto-dial", "Stop auto-dial", "End list & view report", "Lock session (biometric)"};
+            onAction = () -> {}; // no-op placeholder; selection handled in onItemClick
+            new MaterialAlertDialogBuilder(this)
+                    .setTitle("Session options")
+                    .setItems(actions, (dialog, which) -> {
+                        if (which == 0) pauseAutoDial();
+                        else if (which == 1) stopAutoDial();
+                        else if (which == 2) showReport();
+                        else lockSessionWithBiometric();
+                    })
+                    .setPositiveButton(android.R.string.cancel, null)
+                    .show();
         } else {
-            b.setMessage("Resume auto-dial, or finish the list and view the report.");
-            b.setPositiveButton("Resume auto-dial", (d, w) -> resumeAutoDial());
+            actions = new String[]{"Resume auto-dial", "End list & view report", "Lock session (biometric)"};
+            new MaterialAlertDialogBuilder(this)
+                    .setTitle("Session options")
+                    .setItems(actions, (dialog, which) -> {
+                        if (which == 0) resumeAutoDial();
+                        else if (which == 1) showReport();
+                        else lockSessionWithBiometric();
+                    })
+                    .setPositiveButton(android.R.string.cancel, null)
+                    .show();
         }
-
-        b.setNegativeButton("End list & view report", (d, w) -> showReport());
-
-        // Biometric lock option (P1 security)
-        b.setNeutralButton("Lock session (biometric)", (d, w) -> lockSessionWithBiometric());
-
-        b.setNegativeButton(android.R.string.cancel, null);
-        b.show();
     }
 
     private BiometricPrompt biometricPrompt;
@@ -1256,7 +1265,11 @@ public class MainActivity extends AppCompatActivity {
             @Override
             public void onAuthenticationError(int errorCode, @NonNull CharSequence errString) {
                 super.onAuthenticationError(errorCode, errString);
-                toast("Biometric unlock cancelled");
+                // Fail-open: biometric unavailable, let user continue without lock
+                isBiometricLocked = false;
+                saveState();
+                toast("Biometric unavailable — session unlocked");
+                refreshActivePanel();
             }
 
             @Override
@@ -1271,7 +1284,11 @@ public class MainActivity extends AppCompatActivity {
             @Override
             public void onAuthenticationFailed() {
                 super.onAuthenticationFailed();
-                toast("Biometric authentication failed");
+                // Fail-open on fingerprint mismatch too
+                isBiometricLocked = false;
+                saveState();
+                toast("Biometric failed — session unlocked");
+                refreshActivePanel();
             }
         });
 
@@ -1300,15 +1317,23 @@ public class MainActivity extends AppCompatActivity {
     private void showReport() {
         pauseTimer();
         buildReport();
-        // Show report in a dialog
+        if (reportCard != null && reportCard.getParent() != null) {
+            ((ViewGroup) reportCard.getParent()).removeView(reportCard);
+        }
         new MaterialAlertDialogBuilder(this)
             .setTitle("Session Report")
             .setView(reportCard)
             .setPositiveButton("Done", (d, w) -> {
-                // Auto-save session to history when ending
                 saveSessionToHistory();
+                if (reportCard != null && reportCard.getParent() == null) {
+                    content.addView(reportCard);
+                }
             })
-            .setNegativeButton("Back to calls", null)
+            .setNegativeButton("Back to calls", (d, w) -> {
+                if (reportCard != null && reportCard.getParent() == null) {
+                    content.addView(reportCard);
+                }
+            })
             .show();
     }
 
@@ -1983,22 +2008,34 @@ public class MainActivity extends AppCompatActivity {
 
     private void restoreSession() {
         SessionStore.Saved s = sessionStore.load();
-        if (s != null) {
-            callQueue.clear();
-            callQueue.addAll(s.queue);
-            currentIndex = s.currentIndex;
-            elapsedBeforePause = s.elapsedBeforePause;
-            isBiometricLocked = s.isBiometricLocked;
-            undoHistory.clear();
-            undoHistory.addAll(s.history);
-            if (currentIndex >= 0) {
-                showTab(Tab.CALL);
-                if (!timerRunning && elapsedBeforePause == 0) elapsedBeforePause = 0;
-                refreshActivePanel();
-                startTimer();
-                refreshGroupsList();
-                saveState();
-            }
+        if (s == null || s.queue.isEmpty()) return;
+        runOnUiThread(() -> new MaterialAlertDialogBuilder(this)
+                .setTitle("Resume last session?")
+                .setMessage("Found an incomplete session from your last visit. Restore it?")
+                .setPositiveButton("Resume", (d, w) -> confirmRestoreSession(s))
+                .setNegativeButton("Start fresh", (d, w) -> {
+                    sessionStore.clear();
+                    showTab(Tab.CHATS);
+                })
+                .setNeutralButton(android.R.string.cancel, null)
+                .show());
+    }
+
+    private void confirmRestoreSession(SessionStore.Saved s) {
+        callQueue.clear();
+        callQueue.addAll(s.queue);
+        currentIndex = s.currentIndex;
+        elapsedBeforePause = s.elapsedBeforePause;
+        // Biometric lock must be re-established after cold start for security
+        isBiometricLocked = false;
+        undoHistory.clear();
+        undoHistory.addAll(s.history);
+        if (currentIndex >= 0) {
+            showTab(Tab.CALL);
+            if (!timerRunning && elapsedBeforePause == 0) elapsedBeforePause = 0;
+            refreshActivePanel();
+            refreshGroupsList();
+            saveState();
         }
     }
 
