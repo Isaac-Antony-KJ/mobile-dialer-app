@@ -50,6 +50,8 @@ import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 
 import android.widget.ImageView;
+import android.telephony.PhoneStateListener;
+import android.telephony.TelephonyManager;
 
 import com.google.android.material.imageview.ShapeableImageView;
 
@@ -121,6 +123,10 @@ public class MainActivity extends AppCompatActivity {
     private Timer timer;
     private int currentIndex = -1;
     private boolean isBiometricLocked = false;
+
+    // Call-end detection via telephony state
+    private TelephonyManager telephonyManager;
+    private PhoneStateListener phoneStateListener;
 
     private final List<Contact> masterContacts = new ArrayList<>();
     private final List<Contact> filteredContacts = new ArrayList<>();
@@ -245,6 +251,7 @@ public class MainActivity extends AppCompatActivity {
         setupListeners();
         setupBottomNav();
         showTab(Tab.CHATS);
+        registerTelephonyListener();
     }
 
     private void bindViews() {
@@ -814,7 +821,6 @@ public class MainActivity extends AppCompatActivity {
             elapsedBeforePause = 0;
         }
         refreshActivePanel();
-        startTimer();
         refreshGroupsList();
         saveState();
     }
@@ -1899,7 +1905,9 @@ public class MainActivity extends AppCompatActivity {
 
     /** Called when the current call ends (user logs outcome) */
     private void handleCallEnded() {
-        if (autoDialState == AutoDialState.CALL_ACTIVE || autoDialState == AutoDialState.CALL_ENDED) {
+        if (autoDialState == AutoDialState.CALL_ACTIVE
+            || autoDialState == AutoDialState.CALL_ENDED
+            || autoDialState == AutoDialState.DIALING) {
             autoDialState = AutoDialState.AWAITING_OUTCOME;
             pauseTimer();
             refreshActivePanel();
@@ -2044,11 +2052,19 @@ public class MainActivity extends AppCompatActivity {
     }
 
     @Override
+    protected void onResume() {
+        super.onResume();
+        registerTelephonyListener();
+    }
+
+    @Override
     protected void onPause() {
         super.onPause();
-        // Interrupt auto-dial timers when app goes to background to prevent
-        // overlapping calls when user returns (P0 call-session safety)
-        if (isAutoDialRunning()) {
+        unregisterTelephonyListener();
+        // Do NOT interrupt timers while a live call is in progress — the OS will
+        // return us to the app when the call ends and the telephony listener fires.
+        if (isAutoDialRunning() && autoDialState != AutoDialState.DIALING
+                && autoDialState != AutoDialState.CALL_ACTIVE) {
             interruptAutoDialTimers();
         }
     }
@@ -2056,8 +2072,9 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onStop() {
         super.onStop();
-        // Ensure timers are stopped when activity is no longer visible
-        if (isAutoDialRunning()) {
+        // Guard against interrupting during a live call; onDestroy still cleans up.
+        if (isAutoDialRunning() && autoDialState != AutoDialState.DIALING
+                && autoDialState != AutoDialState.CALL_ACTIVE) {
             interruptAutoDialTimers();
         }
     }
@@ -2077,5 +2094,39 @@ public class MainActivity extends AppCompatActivity {
         } else if (code == PERM_CALL_PHONE && grants.length > 0 && grants[0] == PackageManager.PERMISSION_GRANTED) {
             autoDialCurrent(); // permission just granted — place the call
         }
+    }
+
+    // ========== CALL-END DETECTION ==========
+
+    @SuppressWarnings("deprecation")
+    private void registerTelephonyListener() {
+        telephonyManager = (TelephonyManager) getSystemService(TELEPHONY_SERVICE);
+        if (telephonyManager == null) return;
+        // Listen for CALL_STATE_IDLE on all API levels (API 31+ has TelephonyCallback,
+        // but PhoneStateListener works everywhere and keeps the code simple).
+        phoneStateListener = new PhoneStateListener() {
+            @Override
+            public void onCallStateChanged(int state, String phoneNumber) {
+                if (state == TelephonyManager.CALL_STATE_IDLE) {
+                    onCallEndedByTelephony();
+                }
+            }
+        };
+        telephonyManager.listen(phoneStateListener, PhoneStateListener.LISTEN_CALL_STATE);
+    }
+
+    @SuppressWarnings("deprecation")
+    private void unregisterTelephonyListener() {
+        if (telephonyManager == null || phoneStateListener == null) return;
+        telephonyManager.listen(phoneStateListener, PhoneStateListener.LISTEN_NONE);
+        phoneStateListener = null;
+    }
+
+    private void onCallEndedByTelephony() {
+        runOnUiThread(() -> {
+            if (autoDialState == AutoDialState.DIALING || autoDialState == AutoDialState.CALL_ACTIVE) {
+                handleCallEnded();
+            }
+        });
     }
 }
