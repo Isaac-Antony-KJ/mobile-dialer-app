@@ -130,6 +130,7 @@
     <string name="toast_already_processing">Already processing a file</string>
     <string name="toast_no_contacts_found">No contacts with phone numbers found</string>
     <string name="toast_could_not_read_contacts">Could not read contacts</string>
+    <string name="toast_could_not_show_dialog">Could not open the contacts picker</string>
     <string name="toast_no_contacts_selected">No contacts selected</string>
     <string name="toast_select_at_least_one">Select at least one contact</string>
     <string name="toast_queue_empty">Queue is empty</string>

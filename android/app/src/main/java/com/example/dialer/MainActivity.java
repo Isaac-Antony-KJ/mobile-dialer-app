@@ -13,6 +13,7 @@ import android.os.Bundle;
 import android.provider.ContactsContract;
 import android.text.Editable;
 import android.text.TextWatcher;
+import android.util.Log;
 import android.util.TypedValue;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -77,6 +78,7 @@ import java.util.TimerTask;
 public class MainActivity extends AppCompatActivity {
 
     // ---------- Constants ----------
+    private static final String TAG = "MainActivity";
     private static final int PERM_READ_CONTACTS = 101;
     private static final int PERM_CALL_PHONE = 102;
     private static final int PERM_READ_PHONE_STATE = 103;
@@ -661,23 +663,33 @@ public class MainActivity extends AppCompatActivity {
         };
         final String sortOrder = ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME
                 + " COLLATE LOCALIZED ASC, " + ContactsContract.CommonDataKinds.Phone.NUMBER + " ASC";
+        List<Contact> all;
         try (Cursor cursor = getContentResolver().query(
                 ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
                 projection, null, null, sortOrder)) {
-            List<Contact> all = new ArrayList<>();
+            all = new ArrayList<>();
             while (cursor != null && cursor.moveToNext()) {
                 String phone = sanitizePhone(cursor.getString(cursor.getColumnIndexOrThrow(ContactsContract.CommonDataKinds.Phone.NUMBER)));
                 if (phone.isEmpty()) continue;
                 String name = cursor.getString(cursor.getColumnIndexOrThrow(ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME));
                 all.add(new Contact(-1, name == null || name.isEmpty() ? "Unknown" : name, phone));
             }
-            if (all.isEmpty()) {
-                toast(R.string.toast_no_contacts_found);
-                return;
-            }
+        } catch (Exception e) {
+            // Permission granted but the provider refused the read (e.g. a system
+            // privacy guard on OEM skins). Log it so the real cause is never swallowed.
+            Log.e(TAG, "Failed to query contacts", e);
+            toast(R.string.toast_could_not_read_contacts);
+            return;
+        }
+        if (all.isEmpty()) {
+            toast(R.string.toast_no_contacts_found);
+            return;
+        }
+        try {
             showContactPicker(0, all);
         } catch (Exception e) {
-            toast(R.string.toast_could_not_read_contacts);
+            Log.e(TAG, "Failed to show contact picker dialog", e);
+            toast(R.string.toast_could_not_show_dialog);
         }
     }
 
@@ -1657,6 +1669,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private String sanitizePhone(String raw) {
+        if (raw == null) return "";
         boolean plus = raw.startsWith("+");
         String digits = raw.replaceAll("\\D", "");
         return (plus ? "+" : "") + digits;

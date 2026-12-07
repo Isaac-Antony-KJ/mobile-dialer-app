@@ -148,9 +148,10 @@
 
     <!-- ===== Dialog Overlays ===== -->
     <style name="ThemeOverlay.Signal.MaterialAlertDialog" parent="ThemeOverlay.MaterialComponents.MaterialAlertDialog">
+        <!-- colorSurface/colorOnSurface come from the app theme (Base.Theme.QueueDialer);
+             do NOT alias them to ?attr/colorSurface here — a self-referential overlay item
+             breaks MaterialColors resolution and crashes MaterialAlertDialogBuilder. -->
         <item name="shapeAppearanceOverlay">@style/ShapeAppearance.Signal.Dialog</item>
-        <item name="colorSurface">?attr/colorSurface</item>
-        <item name="colorOnSurface">?attr/colorOnSurface</item>
         <item name="buttonBarPositiveButtonStyle">@style/Widget.Signal.Button.Text</item>
         <item name="buttonBarNegativeButtonStyle">@style/Widget.Signal.Button.Text</item>
         <item name="buttonBarNeutralButtonStyle">@style/Widget.Signal.Button.Text</item>
@@ -158,8 +159,6 @@
 
     <style name="ThemeOverlay.Signal.BottomSheetDialog" parent="ThemeOverlay.MaterialComponents.BottomSheetDialog">
         <item name="shapeAppearanceOverlay">@style/ShapeAppearance.Signal.BottomSheet</item>
-        <item name="colorSurface">?attr/colorSurface</item>
-        <item name="colorOnSurface">?attr/colorOnSurface</item>
     </style>
 
 </resources>
