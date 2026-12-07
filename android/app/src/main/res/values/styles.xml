@@ -136,7 +136,7 @@
 
     <!-- ===== Navigation Bar ===== -->
     <style name="Widget.Signal.NavigationBar" parent="Widget.MaterialComponents.BottomNavigationView">
-        <item name="itemIconTint">@color/signal_nav_icon_tint</item>
+        <item name="itemIconTint">@color/bottom_nav_item_tint</item>
         <item name="itemTextAppearanceActive">@style/TextAppearance.Signal.LabelMedium</item>
         <item name="itemTextAppearanceInactive">@style/TextAppearance.Signal.LabelMedium</item>
         <item name="backgroundTint">?attr/colorSurface</item>
@@ -161,13 +161,5 @@
         <item name="colorSurface">?attr/colorSurface</item>
         <item name="colorOnSurface">?attr/colorOnSurface</item>
     </style>
-
-    <!-- ===== Navigation icon tint (selector) ===== -->
-    <color name="signal_nav_icon_tint">
-        <selector xmlns:android="http://schemas.android.com/apk/res/android">
-            <item android:state_checked="true" android:color="?attr/colorPrimary" />
-            <item android:color="?attr/colorOnSurfaceVariant" />
-        </selector>
-    </color>
 
 </resources>

@@ -209,4 +209,22 @@
     <string name="report_legend_pending">Still pending</string>
     <string name="phone_state_denied_msg">Auto-advance requires phone-state permission; auto-dial is limited without it.</string>
     <string name="xls_legacy_msg">Please save this file as .xlsx or .csv — older .xls format is not supported.</string>
+
+    <!-- Centralized UI strings -->
+    <string name="contact_already_queued">(%1$s) — already in queue</string>
+    <string name="contact_page_of">Page %1$d of %2$d</string>
+    <string name="contacts_added_count">%d contacts added</string>
+    <string name="selected_count">%d selected</string>
+    <string name="queued_done_stats">%1$d queued · %2$d done</string>
+    <string name="all_calls_done">All calls logged 🎉</string>
+    <string name="call_status_ready">Ready</string>
+    <string name="call_status_complete">Complete</string>
+    <string name="next_call_in">Next call in %ds</string>
+    <string name="call_status_paused">Paused</string>
+    <string name="call_status_on_call">On call</string>
+    <string name="call_status_auto_dial">Auto dial</string>
+    <string name="report_group_count">%1$s (%2$d)</string>
+    <string name="group_contacts_count">%1$s (%2$d contacts)</string>
+    <string name="history_session_meta">%1$s · %2$d contacts</string>
+    <string name="queue_item_removed">%s removed from queue</string>
 </resources>

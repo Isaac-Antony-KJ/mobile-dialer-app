@@ -57,7 +57,6 @@ import com.google.android.material.textfield.TextInputLayout;
 import android.widget.ImageView;
 import android.telephony.PhoneStateListener;
 import android.telephony.TelephonyManager;
-import android.telephony.TelephonyCallback;
 
 import com.google.android.material.imageview.ShapeableImageView;
 
@@ -135,7 +134,6 @@ public class MainActivity extends AppCompatActivity {
     // Call-end detection via telephony state
     private TelephonyManager telephonyManager;
     private PhoneStateListener phoneStateListener;
-    private TelephonyCallback phoneStateCallback;
     private boolean _telephonyRegistered = false;
 
     private final List<Contact> masterContacts = new ArrayList<>();
@@ -699,7 +697,7 @@ public class MainActivity extends AppCompatActivity {
                 }
                 TextView tv = v.findViewById(android.R.id.text1);
                 if (existing.contains(c.phone)) {
-                    tv.setText(c.name + " (" + c.phone + ") — already in queue");
+                    tv.setText(c.name + getString(R.string.contact_already_queued, c.phone));
                     tv.setAlpha(0.5f);
                     v.setEnabled(false);
                 } else {
@@ -731,7 +729,7 @@ public class MainActivity extends AppCompatActivity {
         btnPrev.setOnClickListener(v -> showContactPicker(page - 1, allContacts));
 
         TextView pageInfo = new TextView(this);
-        pageInfo.setText("Page " + (page + 1) + " of " + ((allContacts.size() + PAGE_SIZE - 1) / PAGE_SIZE));
+        pageInfo.setText(getString(R.string.contact_page_of, page + 1, (allContacts.size() + PAGE_SIZE - 1) / PAGE_SIZE));
         pageInfo.setPadding(dp(12), 0, dp(12), 0);
         pageInfo.setGravity(android.view.Gravity.CENTER);
 
@@ -764,8 +762,6 @@ public class MainActivity extends AppCompatActivity {
                 .setNegativeButton(R.string.cancel, null)
                 .setNeutralButton(R.string.clear, (d, w) -> { pickerPickedPhones.clear(); showContactPicker(page, allContacts); })
                 .setPositiveButton(R.string.btn_add_selected, null);
-        // Keep the button label in sync with the running pick count
-        builder.setOnCancelListener(null);
         AlertDialog dialog = builder.show();
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             for (Contact c : allContacts) {
@@ -779,7 +775,7 @@ public class MainActivity extends AppCompatActivity {
             if (addedCount[0] > 0) {
                 chatsShowingSearch = true;
                 filterContacts("");
-                toast(addedCount[0] + " contacts added");
+                toast(getString(R.string.contacts_added_count, addedCount[0]));
                 showTab(Tab.CHATS);
             } else {
                 toast(R.string.toast_no_contacts_selected);
@@ -843,7 +839,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void updateSelectCount() {
-        selectCount.setText(selectedIds.size() + " selected");
+        selectCount.setText(getString(R.string.selected_count, selectedIds.size()));
         createQueueBtn.setEnabled(!selectedIds.isEmpty());
     }
 
@@ -860,9 +856,6 @@ public class MainActivity extends AppCompatActivity {
         if (callQueue.isEmpty()) { toast(R.string.toast_select_at_least_one); return; }
         currentIndex = 0;
         showTab(Tab.CALL);
-        if (!timerRunning && elapsedBeforePause == 0) {
-            elapsedBeforePause = 0;
-        }
         refreshActivePanel();
         refreshGroupsList();
         saveState();
@@ -894,7 +887,7 @@ public class MainActivity extends AppCompatActivity {
             if ("pending".equals(item.status)) queued++;
             else done++;
         }
-        tvQueueStats.setText(queued + " queued · " + done + " done");
+        tvQueueStats.setText(getString(R.string.queued_done_stats, queued, done));
         queueEmptyView.setVisibility(callQueue.isEmpty() ? View.VISIBLE : View.GONE);
         queueListView.setVisibility(callQueue.isEmpty() ? View.GONE : View.VISIBLE);
     }
@@ -916,13 +909,13 @@ public class MainActivity extends AppCompatActivity {
         // NEW DESIGN - Update hero section
         if (doneOrEmpty) {
             // Empty/complete state
-            tvContactName.setText(callQueue.isEmpty() ? "No one queued yet" : "All calls logged 🎉");
-            tvContactNameCollapsed.setText(callQueue.isEmpty() ? "No one queued yet" : "All calls logged");
+            tvContactName.setText(callQueue.isEmpty() ? R.string.no_one_queued : R.string.all_calls_done);
+            tvContactNameCollapsed.setText(callQueue.isEmpty() ? R.string.no_one_queued : R.string.all_logged);
             tvContactPhone.setText("—");
             tvCallTimer.setText("00:00");
             tvCallTimerCollapsed.setText("00:00");
-            tvCallStatus.setText(callQueue.isEmpty() ? "Ready" : "Complete");
-            tvCallStatusCollapsed.setText(callQueue.isEmpty() ? "Ready" : "Complete");
+            tvCallStatus.setText(callQueue.isEmpty() ? R.string.call_status_ready : R.string.call_status_complete);
+            tvCallStatusCollapsed.setText(callQueue.isEmpty() ? R.string.call_status_ready : R.string.call_status_complete);
             tvCallStatus.setBackgroundResource(R.drawable.pill_accent);
             tvCallStatusCollapsed.setBackgroundResource(R.drawable.pill_accent);
 
@@ -952,13 +945,13 @@ public class MainActivity extends AppCompatActivity {
             // Status pill reflects auto-dial state machine
             String statusLabel;
             if (autoDialState == AutoDialState.COUNTDOWN) {
-                statusLabel = "Next call in " + Math.max(countdownSeconds, 1) + "s";
+                statusLabel = getString(R.string.next_call_in, Math.max(countdownSeconds, 1));
             } else if (autoDialState == AutoDialState.PAUSED) {
-                statusLabel = "Paused";
+                statusLabel = getString(R.string.call_status_paused);
             } else if (autoDialState == AutoDialState.DIALING || autoDialState == AutoDialState.CALL_ACTIVE) {
-                statusLabel = "On call";
+                statusLabel = getString(R.string.call_status_on_call);
             } else {
-                statusLabel = "Auto dial";
+                statusLabel = getString(R.string.call_status_auto_dial);
             }
             tvCallStatus.setText(statusLabel);
             tvCallStatus.setBackgroundResource(R.drawable.pill_accent);
@@ -1457,14 +1450,11 @@ public class MainActivity extends AppCompatActivity {
         View dot = new View(this);
         dot.setLayoutParams(new LinearLayout.LayoutParams(dp(12), dp(12)));
         dot.setBackgroundColor(color);
-        ((View) dot).setBackground(dot.getBackground());
-        // Make it round
-        dot.setBackground(dot.getBackground());
 
         TextView tv = new TextView(this);
         int count = 0;
         for (QueueItem it : callQueue) if (statusKey.equals(it.status)) count++;
-        tv.setText(title + " (" + count + ")");
+        tv.setText(getString(R.string.report_group_count, title, count));
         tv.setTextSize(13);
         tv.setTextColor(ContextCompat.getColor(this, RES_TEXT_PRIMARY));
         tv.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
@@ -1485,7 +1475,7 @@ public class MainActivity extends AppCompatActivity {
                 if (v == null) v = new TextView(MainActivity.this);
                 TextView tv = (TextView) v;
                 SavedGroup g = groups.get(pos);
-                tv.setText(g.name + " (" + g.items.size() + " contacts)");
+                tv.setText(getString(R.string.group_contacts_count, g.name, g.items.size()));
                 tv.setTextSize(13);
                 tv.setPadding(dp(12), dp(10), dp(12), dp(10));
                 tv.setOnClickListener(clicked -> loadGroup(g));
@@ -1568,7 +1558,7 @@ public class MainActivity extends AppCompatActivity {
                 TextView tv2 = v.findViewById(android.R.id.text2);
                 HistorySession hs = sessions.get(pos);
                 tv1.setText(hs.label);
-                tv2.setText(new SimpleDateFormat("MMM d, yyyy HH:mm", Locale.getDefault()).format(new Date(hs.timestamp)) + " · " + hs.items.size() + " contacts");
+                tv2.setText(getString(R.string.history_session_meta, new SimpleDateFormat("MMM d, yyyy HH:mm", Locale.getDefault()).format(new Date(hs.timestamp)), hs.items.size()));
                 v.setOnClickListener(clicked -> showHistorySessionOptions(hs));
                 return v;
             }
@@ -1693,7 +1683,7 @@ public class MainActivity extends AppCompatActivity {
 
     private String generateReportText() {
         StringBuilder sb = new StringBuilder();
-        sb.append("📊 Call Session Report\n\n");
+        sb.append(getString(R.string.report_header)).append("\n\n");
         for (String key : new String[]{"answered", "no-answer", "voicemail", "callback", "skipped", "pending"}) {
             List<QueueItem> list = new ArrayList<>();
             for (QueueItem it : callQueue) if (key.equals(it.status)) list.add(it);
@@ -1881,7 +1871,7 @@ public class MainActivity extends AppCompatActivity {
         refreshQueueList();
         refreshActivePanel();
         saveState();
-        toast(item.name + " removed from queue");
+        toast(getString(R.string.queue_item_removed, item.name));
     }
 
     private void showContactDetails(QueueItem item) {
@@ -2132,7 +2122,6 @@ public class MainActivity extends AppCompatActivity {
         undoHistory.addAll(s.history);
         if (currentIndex >= 0) {
             showTab(Tab.CALL);
-            if (!timerRunning && elapsedBeforePause == 0) elapsedBeforePause = 0;
             refreshActivePanel();
             refreshGroupsList();
             saveState();
