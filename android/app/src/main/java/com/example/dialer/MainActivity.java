@@ -222,6 +222,7 @@ public class MainActivity extends AppCompatActivity {
     private TextInputEditText etManualPhone;
     private MaterialButton btnAddToQueue;
     private TextView tvQueueStats;
+    private MaterialButton btnStartCalling;
 
     // Groups tab (fragment_groups.xml)
     private TextInputEditText etGroupName;
@@ -341,6 +342,7 @@ public class MainActivity extends AppCompatActivity {
         etManualPhone = queueCard.findViewById(R.id.etManualPhone);
         btnAddToQueue = queueCard.findViewById(R.id.btnAddToQueue);
         tvQueueStats = queueCard.findViewById(R.id.tvQueueStats);
+        btnStartCalling = queueCard.findViewById(R.id.btnStartCalling);
 
         // Tab 4: Groups
         groupsCard = inf.inflate(R.layout.fragment_groups, content, false);
@@ -478,8 +480,9 @@ public class MainActivity extends AppCompatActivity {
         // Upload tab - Import contacts card
         cardImportContacts.setOnClickListener(v -> openContactMultiSelect());
 
-        // Upload tab - Spreadsheet card
+        // Upload tab - Spreadsheet card (and the button inside it)
         cardSpreadsheet.setOnClickListener(v -> openSpreadsheetPicker());
+        btnPickFile.setOnClickListener(v -> openSpreadsheetPicker());
 
         // Upload tab - Manual entry button (skip to queue tab)
         btnManualEntry.setOnClickListener(v -> showTab(Tab.QUEUE));
@@ -506,6 +509,17 @@ public class MainActivity extends AppCompatActivity {
 
         // Queue tab - Manual add
         btnAddToQueue.setOnClickListener(v -> addManualNumber());
+
+        // Queue tab - Start calling (jump to the live call panel)
+        btnStartCalling.setOnClickListener(v -> {
+            if (autoDialState == AutoDialState.COUNTDOWN || autoDialState == AutoDialState.READY
+                    || autoDialState == AutoDialState.PAUSED || autoDialState == AutoDialState.DIALING
+                    || autoDialState == AutoDialState.CALL_ACTIVE) {
+                showTab(Tab.CALL); // session already in progress — just show it
+            } else {
+                startAutoDial(); // starts the session; toasts on empty queue / missing permission
+            }
+        });
 
         // Groups tab - Save group
         btnSaveGroup.setOnClickListener(v -> saveCurrentQueueAsGroup());
@@ -632,6 +646,8 @@ public class MainActivity extends AppCompatActivity {
     private static final int PAGE_SIZE = 100;
     /** Phones checked in the current device-contacts picker session; shared across pages. */
     private final Set<String> pickerPickedPhones = new HashSet<>();
+    /** The currently showing contact-picker dialog, so a re-show can dismiss the old one instead of stacking. */
+    private AlertDialog contactPickerDialog;
 
     private void openContactMultiSelect() {
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) {
@@ -717,6 +733,12 @@ public class MainActivity extends AppCompatActivity {
             if (existing.contains(c.phone)) return;
             if (list.isItemChecked(pos)) picked.add(c.phone);
             else picked.remove(c.phone);
+            // Keep the confirm button's count in sync as items are toggled
+            if (contactPickerDialog != null && contactPickerDialog.isShowing()) {
+                contactPickerDialog.getButton(AlertDialog.BUTTON_POSITIVE).setText(
+                        picked.isEmpty() ? getString(R.string.btn_add_selected)
+                                        : getString(R.string.add_selected_count, picked.size()));
+            }
         });
 
         LinearLayout row = new LinearLayout(this);
@@ -762,7 +784,11 @@ public class MainActivity extends AppCompatActivity {
                 .setNegativeButton(R.string.cancel, null)
                 .setNeutralButton(R.string.clear, (d, w) -> { pickerPickedPhones.clear(); showContactPicker(page, allContacts); })
                 .setPositiveButton(R.string.btn_add_selected, null);
-        AlertDialog dialog = builder.show();
+        AlertDialog dialog = builder.create();
+        if (contactPickerDialog != null && contactPickerDialog.isShowing()) contactPickerDialog.dismiss();
+        dialog.show();
+        contactPickerDialog = dialog;
+        dialog.setOnDismissListener(d -> { if (d == contactPickerDialog) contactPickerDialog = null; });
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             for (Contact c : allContacts) {
                 if (!picked.contains(c.phone)) continue;
@@ -936,6 +962,7 @@ public class MainActivity extends AppCompatActivity {
             etNotes.setEnabled(false);
             btnBack.setEnabled(false);
             btnBack.setVisibility(View.GONE);
+            cardOutcomes.setVisibility(View.GONE);
         } else {
             QueueItem it = callQueue.get(currentIndex);
             // Hero expanded
@@ -979,6 +1006,8 @@ public class MainActivity extends AppCompatActivity {
             // Enable actions
             fabCallNow.setEnabled(true);
             fabCallNow.setVisibility(View.VISIBLE);
+            // Outcomes card is reachable only when there is a pending item to log
+            cardOutcomes.setVisibility(View.VISIBLE);
             btnOutcomeAnswered.setEnabled(true);
             btnOutcomeNoAnswer.setEnabled(true);
             btnOutcomeVoicemail.setEnabled(true);
@@ -1043,6 +1072,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void updateTimerDisplay() {
+        if (timerText == null || tvCallTimer == null || tvCallTimerCollapsed == null) return;
         long secs = elapsedBeforePause + (timerRunning ? (System.currentTimeMillis() - timerStart) / 1000 : 0);
         String mm = String.format(Locale.US, "%02d", secs / 60);
         String ss = String.format(Locale.US, "%02d", secs % 60);
@@ -2011,6 +2041,7 @@ public class MainActivity extends AppCompatActivity {
             @Override
             public void run() {
                 runOnUiThread(() -> {
+                    if (isDestroyed() || isFinishing()) return; // activity gone (recents kill)
                     countdownSeconds--;
                     refreshActivePanel(); // Update countdown display
                     if (countdownSeconds <= 0) {
@@ -2114,18 +2145,19 @@ public class MainActivity extends AppCompatActivity {
     private void confirmRestoreSession(SessionStore.Saved s) {
         callQueue.clear();
         callQueue.addAll(s.queue);
+        // A restored index can exceed the restored queue (e.g. queue mutated after
+        // saving) — clamp so no downstream get(index) overflows.
+        if (s.currentIndex >= s.queue.size()) s.currentIndex = -1;
         currentIndex = s.currentIndex;
         elapsedBeforePause = s.elapsedBeforePause;
         // Biometric lock must be re-established after cold start for security
         isBiometricLocked = false;
         undoHistory.clear();
         undoHistory.addAll(s.history);
-        if (currentIndex >= 0) {
-            showTab(Tab.CALL);
-            refreshActivePanel();
-            refreshGroupsList();
-            saveState();
-        }
+        if (currentIndex >= 0) showTab(Tab.CALL);
+        refreshActivePanel();
+        refreshGroupsList();
+        saveState();
     }
 
     private void toast(String msg) {
@@ -2166,9 +2198,17 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     protected void onDestroy() {
+        // Cancel timers BEFORE super.onDestroy(): their pending tasks post to the UI
+        // thread and must not fire into a half-destroyed activity (the "crash when
+        // the app is kept on recents then re-created" path).
+        cancelCountdown();
+        if (timerRunning) {
+            timer.cancel();
+            timer = null;
+            timerRunning = false;
+        }
+        contactPickerDialog = null;
         super.onDestroy();
-        // Clean up all timers on destroy
-        interruptAutoDialTimers();
     }
 
     @Override
