@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <!-- ===== Signal Theme — Light (API 27+) ===== -->
-    <!-- windowLightNavigationBar requires API 27; minSdk is 26 -->
-    <!-- These items are merged with the base Theme.QueueDialer from values/themes.xml -->
-    <style name="Theme.QueueDialer" parent="Theme.MaterialComponents.DayNight.NoActionBar">
-        <item name="android:windowLightNavigationBar">true</item>
-    </style>
-</resources>

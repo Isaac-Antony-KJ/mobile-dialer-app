@@ -1,7 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- ===== Signal Theme — Light ===== -->
-    <style name="Theme.QueueDialer" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+    <!--
+        Base.Theme.QueueDialer carries every config-independent item so it
+        applies on all API levels (minSdk 26). Theme.QueueDialer is a thin
+        per-config override that adds only the system-bar flags.
+        android:windowLightNavigationBar (API 27) is ignored at runtime on
+        older devices — no crash, simply no effect below API 27.
+    -->
+    <style name="Base.Theme.QueueDialer" parent="Theme.MaterialComponents.DayNight.NoActionBar">
         <!-- Primary brand -->
         <item name="colorPrimary">@color/signal_primary</item>
         <item name="colorOnPrimary">@color/signal_on_primary</item>
@@ -47,7 +54,6 @@
         <!-- System bars (edge-to-edge) -->
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
-        <item name="android:windowLightStatusBar">true</item>
         <item name="android:windowDrawsSystemBarBackgrounds">true</item>
 
         <!-- Shape appearance -->
@@ -85,6 +91,11 @@
 
         <!-- Navigation -->
         <item name="bottomNavigationStyle">@style/Widget.Signal.NavigationBar</item>
+    </style>
+
+    <style name="Theme.QueueDialer" parent="Base.Theme.QueueDialer">
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
     </style>
 
     <!-- ===== Shape Appearances ===== -->

@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- ===== Signal Theme — Dark ===== -->
-    <style name="Theme.QueueDialer" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+    <!-- Same split as values: Base carries the config-independent items;
+         Theme.QueueDialer adds the night system-bar flags. -->
+    <style name="Base.Theme.QueueDialer" parent="Theme.MaterialComponents.DayNight.NoActionBar">
         <!-- Primary brand -->
         <item name="colorPrimary">@color/signal_primary</item>
         <item name="colorOnPrimary">@color/signal_on_primary</item>
@@ -47,7 +49,6 @@
         <!-- System bars (edge-to-edge) -->
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
-        <item name="android:windowLightStatusBar">false</item>
         <item name="android:windowDrawsSystemBarBackgrounds">true</item>
 
         <!-- Shape appearance -->
@@ -85,6 +86,11 @@
 
         <!-- Navigation -->
         <item name="bottomNavigationStyle">@style/Widget.Signal.NavigationBar</item>
+    </style>
+
+    <style name="Theme.QueueDialer" parent="Base.Theme.QueueDialer">
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
     </style>
 
     <!-- ===== Shape Appearances (shared with light) ===== -->
