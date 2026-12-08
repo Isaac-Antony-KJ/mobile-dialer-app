@@ -62,7 +62,7 @@ struct HistoryView: View {
 private struct HistoryDetailSheet: View {
     let session: HistorySession
     @Binding var restoreTarget: HistorySession?
-    @State private var reportURL: URL?
+    @State private var reportFile: ReportFile?
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -88,7 +88,7 @@ private struct HistoryDetailSheet: View {
                     .disabled(session.items.isEmpty)
 
                     Button("Share report (.txt)") {
-                        reportURL = writeReport()
+                        if let url = writeReport() { reportFile = ReportFile(url: url) }
                     }
                 }
             }
@@ -99,8 +99,8 @@ private struct HistoryDetailSheet: View {
                     Button("Done") { dismiss() }
                 }
             }
-            .sheet(item: $reportURL) { url in
-                ShareView(url: url, title: "Session report")
+            .sheet(item: $reportFile) { file in
+                ShareView(url: file.url, title: "Session report")
             }
         }
         .presentationDetents([.medium, .large])
