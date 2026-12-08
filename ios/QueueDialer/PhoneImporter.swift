@@ -104,7 +104,7 @@ enum PhoneImporter {
     static func sanitize(_ raw: String) -> String? {
         let s = raw.trimmingCharacters(in: .whitespaces)
         let plus = s.hasPrefix("+")
-        let digits = s.unicodeScalars.filter { CharacterSet.decimalDigits.contains($0) }.map(String.init)
+        let digits = s.unicodeScalars.filter { CharacterSet.decimalDigits.contains($0) }.map(String.init).joined()
         if digits.isEmpty { return nil }
         return (plus ? "+" : "") + digits
     }

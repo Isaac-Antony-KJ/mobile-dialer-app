@@ -13,7 +13,7 @@ enum FaceIDLock {
         let policy: LAPolicy
         // Prefer biometric if the device can do it; otherwise the passcode.
         switch context.biometryType {
-        case .biometryFace, .biometryTouch:
+        case .biometryFaceID, .biometryTouchID:
             policy = .deviceOwnerAuthenticationWithBiometrics
         case .none:
             policy = .deviceOwnerAuthentication
@@ -24,7 +24,7 @@ enum FaceIDLock {
     /// Whether the user actually has a biometric enrolled.
     static var supportsBiometrics: Bool {
         switch LAContext().biometryType {
-        case .biometryFace, .biometryTouch: return true
+        case .biometryFaceID, .biometryTouchID: return true
         default: return false
         }
     }

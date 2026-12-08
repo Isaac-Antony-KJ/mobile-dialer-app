@@ -123,7 +123,6 @@ struct ContactsImporter: UIViewControllerRepresentable {
     func makeUIViewController(context: Context) -> CNContactPickerViewController {
         let picker = CNContactPickerViewController()
         picker.delegate = context.coordinator
-        picker.showsContactsOnly = true
         return picker
     }
     func updateUIViewController(_ vc: CNContactPickerViewController, context: Context) {}
@@ -139,8 +138,8 @@ struct ContactsImporter: UIViewControllerRepresentable {
                     parent.showContacts = false; return
                 }
                 var phones: [String] = []
-                for v in contact.enumeratedValues(forKey: CNContactPhoneNumbersKey) {
-                    guard let raw = (v as? CNLabeledValue)?.value else { continue }
+                for phone in contact.structuredPhones {
+                    guard let raw = phone.value else { continue }
                     if let san = PhoneImporter.sanitize(raw), san.filter(\.isNumber).count >= 5 {
                         phones.append(san)
                     }

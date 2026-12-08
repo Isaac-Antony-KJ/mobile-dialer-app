@@ -20,15 +20,16 @@ enum ContactReader {
         var result: [Person] = []
         var seen = Set<String>()
 
-        let keys: [CNKeyDescriptor] = [CNContactPhoneNumbersKey]
-        let request = CNContactFetchRequest(keysToFetch: keys)
+        // No keysToFetch: the key constants import as `String`, and a literal
+        // array of them can't satisfy the `[CNKeyDescriptor]` parameter. A
+        // keyless fetch also keeps `displayName` populated for grouping.
+        let request = CNContactFetchRequest()
 
         try? store.enumerateContacts(with: request) { contact, _ in
             // Collect, dedupe within the person, drop <5-digit phones.
             var phones: [String] = []
-            for key in contact.enumeratedValues(forKey: CNContactPhoneNumbersKey) {
-                guard let value = key as? CNLabeledValue, let raw = value.value else { continue }
-                guard let san = PhoneImporter.sanitize(raw) else { continue }
+            for phone in contact.structuredPhones {
+                guard let san = PhoneImporter.sanitize(phone.value) else { continue }
                 if san.filter(\.isNumber).count >= 5, !phones.contains(san) {
                     phones.append(san)
                 }
@@ -44,6 +45,7 @@ enum ContactReader {
 
     /// Request `.readOnly` access; returns whether it was granted.
     static func requestAccess() async -> Bool {
-        try? await CNContactStore().requestAccess(for: .contacts) ?? false
+        let granted = try? await CNContactStore().requestAccess(for: .contacts)
+        return granted ?? false
     }
 }

@@ -1,4 +1,5 @@
 import Foundation
+import zlib
 
 /// Minimal ZIP reader + XLSX sheet parser. XLSX is just a ZIP container; we
 /// only need `xl/sharedStrings.xml` and `xl/worksheets/sheet1.xml`. No
@@ -62,11 +63,67 @@ struct ZipArchive {
         case 0:
             return Data(raw)
         case 8:
-            // Deflate (raw). Prepend a zlib header so NSData's zlib inflater accepts it.
-            let prefixed = Data([0x78, 0x01]) + Data(raw)
-            return (prefixed as NSData).uncompressedData()
+            // Deflate (raw, RFC 1951) — inflate via the system zlib.
+            return inflateRawDeflate(Data(raw))
         default:
             return nil
+        }
+    }
+
+    /// Inflate a raw-deflate (ZIP method 8) payload with the system zlib.
+    /// Raw streams carry no zlib header, so `inflateInit2` is called with
+    /// `windowBits = -15` and the output buffer is grown until the stream ends.
+    private func inflateRawDeflate(_ compressed: Data) -> Data? {
+        let input = [UInt8](compressed)
+        guard !input.isEmpty else { return Data() }
+
+        // zlib constants, defined locally in case the module doesn't expose
+        // the C macros.
+        let zOk: Int32 = 0
+        let zStreamEnd: Int32 = 1
+        let zBufError: Int32 = -5
+        let zFinish: Int32 = 3
+        let rawWindowBits: Int32 = -15
+
+        var stream = z_stream()
+        var out: [UInt8] = []
+
+        // The input buffer must stay alive for the whole inflate loop, so the
+        // loop runs inside this `withUnsafeBufferPointer` scope.
+        return input.withUnsafeBufferPointer { src -> Data? in
+            stream.next_in = src.baseAddress
+            stream.avail_in = UInt32(src.count)
+            guard inflateInit2(&stream, rawWindowBits) == zOk else { return nil }
+
+            out.reserveCapacity(max(compressed.count * 4, 64 * 1024))
+            var block = [UInt8](repeating: 0, count: 32 * 1024)
+
+            var finished = false
+            var loops = 0
+            while !finished, loops < 10_000 {
+                loops += 1
+                let rc = block.withUnsafeMutableBufferPointer { dst -> Int32 in
+                    stream.next_out = dst.baseAddress
+                    stream.avail_out = UInt32(dst.count)
+                    return inflate(&stream, zFinish)
+                }
+                let produced = block.count - Int(stream.avail_out)
+                out.append(contentsOf: block[0..<produced])
+
+                switch rc {
+                case zStreamEnd:
+                    finished = true
+                case zOk:
+                    break
+                case zBufError:
+                    break
+                default:
+                    _ = inflateEnd(&stream)
+                    return nil
+                }
+            }
+            _ = inflateEnd(&stream)
+            return Data(out)
         }
     }
 
