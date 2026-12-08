@@ -50,24 +50,25 @@ jobs:
       # Build through the WORKSPACE (xcodebuild -workspace), which is what
       # wires in the Pods. -project would skip CapacitorHaptics and the link
       # step would fail. Scheme name = the Xcode target ("App").
-      # BUILT_PRODUCTS_DIR pins the output location so packaging is
-      # deterministic instead of relying on a `find` over derived data.
+      # Output is captured to ios/xcodebuild.log so a failure can be read from
+      # the commit page (check-run) or the ios-build-diagnostics artifact.
       - name: Build .app (unsigned)
+        id: xcodebuild-build
         run: |
           set -uo pipefail
-          mkdir -p ios/build/Build/Products/Release-iphoneos
-          # capture full output: the failure diagnostics step and the
-          # ios-build-diagnostics artifact both read this file
+          touch ios/xcodebuild.log
+          # Reverted to the original flag set (no BUILT_PRODUCTS_DIR /
+          # CODE_SIGN_IDENTITY overrides) — those broke the link. Full
+          # output is captured so a failure is readable in the check-run and
+          # the ios-build-diagnostics artifact.
           xcodebuild \
             -workspace ios/App/App.xcworkspace \
             -scheme App \
             -configuration Release \
             -sdk iphoneos \
             -derivedDataPath ios/build \
-            BUILT_PRODUCTS_DIR=ios/build/Build/Products/Release-iphoneos \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGN_IDENTITY= \
             build > ios/xcodebuild.log 2>&1
           STATUS=$?
           if [ "$STATUS" -ne 0 ]; then
@@ -76,6 +77,30 @@ jobs:
             exit 1
           fi
           tail -n 5 ios/xcodebuild.log
+
+      # Publish the captured build log as a check-run on the commit, so the
+      # full xcodebuild output is readable in the Checks tab without any
+      # artifact download authentication.
+      - name: Publish build log (check-run)
+        if: ${{ !success() }}
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            let log = '';
+            try { log = fs.readFileSync('web/ios/xcodebuild.log', 'utf8'); } catch (e) {}
+            await github.rest.checks.create({
+              repository_id: context.repo.repo_id,
+              sha: context.payload.sha,
+              name: 'xcodebuild log',
+              status: 'completed',
+              conclusion: log.trim().length > 0 ? 'neutral' : 'failure',
+              output: {
+                title: 'xcodebuild build log',
+                // check-run `text` is capped at 65536 bytes
+                text: log.slice(-60000) || '(no log captured)'
+              }
+            });
 
       - name: Package unsigned .ipa
         run: |
