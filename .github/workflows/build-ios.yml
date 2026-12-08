@@ -42,18 +42,20 @@ jobs:
       - name: Build bridge + sync web assets into the native project
         run: npm run sync
 
+      # CocoaPods: the Podfile lives in ios/App (not ios/), and the Haptics
+      # plugin is a local pod — building without Pods would fail to link it.
       - name: Install CocoaPods
-        run: cd ios && pod install
+        run: cd ios/App && pod install
 
+      # Build through the WORKSPACE (xcodebuild -workspace), which is what
+      # wires in the Pods. -project would skip CapacitorHaptics and the link
+      # step would fail. Scheme name = the Xcode target ("App").
       - name: Build .app (unsigned)
         run: |
           set -euo pipefail
-          PROJ=$(ls -d ios/*.xcodeproj | grep -vi 'capacitor' | head -n1)
-          SCHEME=$(basename "$PROJ" .xcodeproj)
-          echo "Building scheme: $SCHEME"
           xcodebuild \
-            -project "$PROJ" \
-            -scheme "$SCHEME" \
+            -workspace ios/App/App.xcworkspace \
+            -scheme App \
             -configuration Release \
             -sdk iphoneos \
             -derivedDataPath ios/build \
@@ -64,7 +66,8 @@ jobs:
       - name: Package unsigned .ipa
         run: |
           set -euo pipefail
-          APP=$(find ios/build -path '*Release-iphoneos*' -name '*.app' -prune | head -n1)
+          APP=$(find ios/build -name 'App.app' -path '*Release-iphoneos*' -prune | head -n1)
+          [ -n "$APP" ] || { echo "No App.app found in derived data"; exit 1; }
           echo "Built app: $APP"
           rm -rf Payload dialer-unsigned.ipa
           mkdir Payload
