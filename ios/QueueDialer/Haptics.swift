@@ -4,7 +4,7 @@ import UIKit
 /// Used on dialing, outcome logging and queue advance (per the HIG requirement).
 enum Haptics {
     private static let impact = UIImpactFeedbackGenerator(style: .medium)
-    private static let select = UISelectionFeedbackGenerator()
+    private static let selector = UISelectionFeedbackGenerator()
     private static let notify = UINotificationFeedbackGenerator()
 
     /// Firing the phone / advancing the queue.
@@ -15,7 +15,7 @@ enum Haptics {
 
     /// Choosing / switching queue position.
     static func select() {
-        select.selectionChanged()
+        selector.selectionChanged()
     }
 
     /// Logging an outcome (a "confirmed" thock).

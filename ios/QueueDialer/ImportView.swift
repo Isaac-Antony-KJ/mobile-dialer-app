@@ -149,8 +149,8 @@ struct ContactsImporter: UIViewControllerRepresentable {
                 // Contact model, which always carries a phone).
                 if !phones.isEmpty {
                     let name = contact.displayName.isEmpty ? "Unknown" : contact.displayName
-                    for p in phones { model.queue.append(QueueItem(name: name, phone: p)) }
-                    if model.phase == .idle { model.start(queue: model.queue) }
+                    for p in phones { parent.model.queue.append(QueueItem(name: name, phone: p)) }
+                    if parent.model.phase == .idle { parent.model.start(queue: parent.model.queue) }
                     parent.importedCount = phones.count
                 }
                 parent.showContacts = false

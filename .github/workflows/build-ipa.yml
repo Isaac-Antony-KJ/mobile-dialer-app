@@ -10,6 +10,11 @@ jobs:
   build-ipa:
     name: Build unsigned .ipa
     runs-on: macos-latest
+    # Needed by the github-script check-run step so a build failure is
+    # published as a readable check on the commit page.
+    permissions:
+      checks: write
+      contents: read
     defaults:
       run:
         working-directory: ios
@@ -25,6 +30,7 @@ jobs:
         run: xcodegen generate
 
       - name: Build .app (unsigned)
+        id: xcodebuild-build
         run: |
           set -uo pipefail
           xcodebuild \
@@ -36,7 +42,36 @@ jobs:
             CODE_SIGN_IDENTITY="" \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGNING_ALLOWED=NO \
-            build
+            build > xcodebuild.log 2>&1
+          STATUS=$?
+          if [ "$STATUS" -ne 0 ]; then
+            echo "xcodebuild failed (exit $STATUS). Last 120 lines of xcodebuild.log:"
+            tail -n 120 xcodebuild.log
+            exit 1
+          fi
+          tail -n 5 xcodebuild.log
+
+      # On failure, publish the captured log as a check-run so the compile
+      # errors are readable in the Checks tab without downloading job logs.
+      - name: Publish build log (check-run)
+        if: ${{ !success() }}
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            let log = '';
+            try { log = fs.readFileSync('ios/xcodebuild.log', 'utf8'); } catch (e) {}
+            await github.rest.checks.create({
+              repository_id: context.repo.repo_id,
+              sha: context.payload.sha,
+              name: 'xcodebuild log',
+              status: 'completed',
+              conclusion: log.trim().length > 0 ? 'neutral' : 'failure',
+              output: {
+                title: 'xcodebuild build log',
+                text: log.slice(-60000) || '(no log captured)'
+              }
+            });
 
       - name: Locate and verify .app bundle
         run: |
