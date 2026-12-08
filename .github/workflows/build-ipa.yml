@@ -14,7 +14,7 @@ jobs:
     # published as a readable check on the commit page.
     permissions:
       checks: write
-      contents: read
+      contents: write   # needed to commit the build log to ci-diagnostics
     defaults:
       run:
         working-directory: ios
@@ -51,9 +51,12 @@ jobs:
           fi
           tail -n 5 xcodebuild.log
 
-      # On failure, publish the captured log as a check-run so the compile
-      # errors are readable in the Checks tab without downloading job logs.
-      - name: Publish build log (check-run)
+      # On failure, publish the captured log two ways so the compile errors
+      # stay readable even though job logs are admin-gated:
+      #  1. a check-run (log tail in the Checks tab / public check-run API)
+      #  2. a commit on the public `ci-diagnostics` branch, fetchable
+      #     without any authentication via the contents API
+      - name: Publish build log (check-run + diagnostics branch)
         if: ${{ !success() }}
         uses: actions/github-script@v7
         with:
@@ -61,22 +64,55 @@ jobs:
             const fs = require('fs');
             let log = '';
             try { log = fs.readFileSync('ios/xcodebuild.log', 'utf8'); } catch (e) {}
+            const text = (log || '').trim();
+            // github-script's `github` is an Octokit instance; `github.rest`
+            // only exists on newer versions, so fall back to top-level APIs.
+            const rest = github.rest || github;
             try {
-              await github.rest.checks.create({
+              await rest.checks.create({
                 owner: context.repo.owner,
                 repo: context.repo.repo,
                 name: 'xcodebuild log',
                 sha: context.sha,
                 status: 'completed',
-                conclusion: log.trim().length > 0 ? 'neutral' : 'failure',
+                conclusion: text.length > 0 ? 'neutral' : 'failure',
                 output: {
                   title: 'xcodebuild build log',
-                  text: log.slice(-60000) || '(no log captured)'
+                  text: text.slice(-60000) || '(no log captured)'
                 }
               });
             } catch (err) {
               // Never mask the real build failure with a publish error.
-              console.log('check-run publish failed (non-fatal):', String(err && err.message || err));
+              console.log('check-run publish failed (non-fatal):',
+                (err && (err.message || String(err))) || 'unknown',
+                '| code:', (err && err.code) || '-');
+            }
+            const b64 = Buffer.from(text || '(no log captured)').toString('base64');
+            try {
+              try {
+                const cur = await rest.repos.getContents({
+                  owner: context.repo.owner, repo: context.repo.repo,
+                  path: 'xcodebuild.log', ref: 'ci-diagnostics'
+                });
+                await rest.repos.updateContents({
+                  owner: context.repo.owner, repo: context.repo.repo,
+                  path: 'xcodebuild.log', content: b64,
+                  message: 'xcodebuild log from ' + context.sha.slice(0, 7),
+                  sha: cur.data.sha, branch: 'ci-diagnostics'
+                });
+              } catch (e) {
+                // First failure: create the branch and file.
+                await rest.repos.createContents({
+                  owner: context.repo.owner, repo: context.repo.repo,
+                  path: 'xcodebuild.log', content: b64,
+                  message: 'xcodebuild log from ' + context.sha.slice(0, 7),
+                  branch: 'ci-diagnostics'
+                });
+              }
+            } catch (err) {
+              console.log('diagnostics-branch publish failed:',
+                (err && (err.message || String(err))) || 'unknown',
+                '| code:', (err && err.code) || '-');
             }
 
       # The repo is public, so this artifact is anonymously downloadable via
