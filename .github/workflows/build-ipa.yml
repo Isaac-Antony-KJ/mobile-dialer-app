@@ -1,0 +1,86 @@
+name: Build iOS IPA (unsigned)
+
+on:
+  push:
+    branches: [ main, 'design/**' ]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build-ipa:
+    name: Build unsigned .ipa
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: ios
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Build .app (unsigned)
+        run: |
+          set -uo pipefail
+          xcodebuild \
+            -project QueueDialer.xcodeproj \
+            -scheme QueueDialer \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath DerivedData \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Locate and verify .app bundle
+        run: |
+          set -uo pipefail
+          APP_PATH="DerivedData/Build/Products/Release-iphoneos/QueueDialer.app"
+          if [ ! -d "$APP_PATH" ]; then
+            echo "ERROR: .app not found at $APP_PATH"
+            find DerivedData -name "*.app" -type d 2>/dev/null | head -10
+            exit 1
+          fi
+          # Verify it contains the binary
+          BINARY="$APP_PATH/QueueDialer"
+          if [ ! -f "$BINARY" ]; then
+            echo "ERROR: Binary not found at $BINARY"
+            ls -la "$APP_PATH"
+            exit 1
+          fi
+          BYTES=$(wc -c < "$BINARY")
+          if [ "$BYTES" -lt 100000 ]; then
+            echo "ERROR: Binary too small ($BYTES bytes)"
+            exit 1
+          fi
+          echo "✓ .app verified: $APP_PATH (binary $BYTES bytes)"
+
+      - name: Package unsigned .ipa
+        run: |
+          set -uo pipefail
+          APP_PATH="DerivedData/Build/Products/Release-iphoneos/QueueDialer.app"
+          rm -rf Payload QueueDialer.ipa
+          mkdir -p Payload
+          cp -r "$APP_PATH" Payload/
+          zip -r QueueDialer.ipa Payload
+          IPA_BYTES=$(wc -c < QueueDialer.ipa)
+          if [ "$IPA_BYTES" -lt 100000 ]; then
+            echo "ERROR: .ipa too small ($IPA_BYTES bytes)"
+            unzip -l QueueDialer.ipa | head -20
+            exit 1
+          fi
+          echo "✓ .ipa created: $IPA_BYTES bytes"
+          unzip -l QueueDialer.ipa | head -20
+
+      - name: Upload .ipa artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: QueueDialer-unsigned.ipa
+          path: ios/QueueDialer.ipa
+          retention-days: 14

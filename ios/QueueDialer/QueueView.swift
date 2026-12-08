@@ -1,0 +1,139 @@
+import SwiftUI
+import Foundation
+
+/// The full queue as a `.insetGrouped` `List`. Tapping a row jumps the cursor
+/// to that contact (the Android "click a row to dial" behaviour). Logged and
+/// skipped items get a strikethrough, exactly like the Android `QueueAdapter`.
+struct QueueView: View {
+    @EnvironmentObject var model: AppModel
+    @State private var textReport: ReportFile?
+    @State private var csvReport: ReportFile?
+
+    var body: some View {
+        TabRoot {
+            Group {
+                if model.queue.isEmpty {
+                    ContentUnavailableView("Queue is empty",
+                                           systemImage: "list.bullet",
+                                           description: Text("Nothing here yet. Import a list or add contacts to build the queue."))
+                } else {
+                    List {
+                        Section {
+                            ForEach(Array(model.queue.enumerated()), id: \.element.id) { index, item in
+                                row(index: index, item: item)
+                            }
+                        }
+                    }
+                    .listStyle(.insetGrouped)
+                }
+            }
+            .navigationTitle("Queue (\(model.queue.count))")
+            .toolbar {
+                if !model.queue.isEmpty {
+                    ToolbarItem(placement: .navigationBarTrailing) {
+                        Menu {
+                            Button("Export report (.txt)", systemImage: "doc.text") {
+                                if let url = writeReport(.text) { textReport = ReportFile(url: url) }
+                            }
+                            Button("Export report (.csv)", systemImage: "tablecells") {
+                                if let url = writeReport(.csv) { csvReport = ReportFile(url: url) }
+                            }
+                            if !model.undoStack.isEmpty {
+                                Button("Undo last log", systemImage: "arrow.uturn.backward") { model.undo() }
+                            }
+                        } label: {
+                            Image(systemName: "ellipsis.circle")
+                        }
+                    }
+                }
+            }
+            .sheet(item: $textReport) { file in ShareView(url: file.url, title: "Session report (txt)") }
+            .sheet(item: $csvReport) { file in ShareView(url: file.url, title: "Session report (csv)") }
+        }
+    }
+
+    private func row(index: Int, item: QueueItem) -> some View {
+        HStack {
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 6) {
+                    Text(item.name.isEmpty ? "Unknown" : item.name)
+                        .font(.body)
+                        .strikethrough(item.isDone, color: .secondary)
+                    if index == model.currentIndex && !item.isDone {
+                        Image(systemName: "smallcircle.filled.circle")
+                            .foregroundStyle(.tint)
+                            .font(.caption2)
+                    }
+                }
+                Text(item.phone)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .strikethrough(item.isDone, color: .secondary)
+                if !item.note.isEmpty {
+                    Text(item.note)
+                        .font(.caption2)
+                        .foregroundStyle(.tertiary)
+                }
+            }
+            Spacer()
+            statusBadge(item.status)
+        }
+        .contentShape(Rectangle())
+        .onTapGesture { model.moveCursor(to: index) }
+    }
+
+    private func statusBadge(_ status: QueueItem.Status) -> some View {
+        Text(status.displayName)
+            .font(.caption2.weight(.medium))
+            .padding(.horizontal, 8)
+            .padding(.vertical, 3)
+            .foregroundStyle(statusColor(status))
+            .background(statusColor(status).opacity(0.15), in: Capsule())
+    }
+
+    private func statusColor(_ s: QueueItem.Status) -> Color {
+        switch s {
+        case .pending:   return .gray
+        case .answered:  return .green
+        case .noAnswer:  return .orange
+        case .voicemail: return .purple
+        case .callback:  return .blue
+        case .skipped:   return .secondary
+        }
+    }
+
+    // MARK: - Report export
+
+    private enum ReportFormat { case text, csv }
+
+    /// Write the report to a fresh temp file and return its URL so the native
+    /// share sheet can attach it.
+    private func writeReport(_ fmt: ReportFormat) -> URL? {
+        let text = fmt == .text
+            ? Report.textReport(for: model.queue, elapsed: Int(model.elapsed))
+            : Report.csvReport(for: model.queue, elapsed: Int(model.elapsed))
+        let ext = fmt == .text ? "txt" : "csv"
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("call-session-report.\(ext)")
+        guard (try? text.write(to: url, atomically: true, encoding: .utf8)) != nil else { return nil }
+        return url
+    }
+}
+
+/// `.sheet(item:)` requires an `Identifiable` item; `URL` isn't, so we wrap it.
+struct ReportFile: Identifiable {
+    let url: URL
+    var id: URL { url }
+}
+
+/// A small wrapper that surfaces a file via the native share sheet. The host
+/// `.sheet` is dismissible by swipe-down, so no explicit dismissal is wired.
+struct ShareView: UIViewControllerRepresentable {
+    let url: URL
+    let title: String
+
+    func makeUIViewController(context: Context) -> UIActivityViewController {
+        UIActivityViewController(activityItems: [url], applicationActivities: nil)
+    }
+    func updateUIViewController(_ vc: UIActivityViewController, context: Context) {}
+}
