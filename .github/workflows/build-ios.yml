@@ -50,31 +50,77 @@ jobs:
       # Build through the WORKSPACE (xcodebuild -workspace), which is what
       # wires in the Pods. -project would skip CapacitorHaptics and the link
       # step would fail. Scheme name = the Xcode target ("App").
+      # BUILT_PRODUCTS_DIR pins the output location so packaging is
+      # deterministic instead of relying on a `find` over derived data.
       - name: Build .app (unsigned)
         run: |
           set -euo pipefail
+          mkdir -p ios/build/Build/Products/Release-iphoneos
           xcodebuild \
             -workspace ios/App/App.xcworkspace \
             -scheme App \
             -configuration Release \
             -sdk iphoneos \
             -derivedDataPath ios/build \
+            BUILT_PRODUCTS_DIR=ios/build/Build/Products/Release-iphoneos \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY= \
             build
 
       - name: Package unsigned .ipa
         run: |
           set -euo pipefail
-          APP=$(find ios/build -name 'App.app' -path '*Release-iphoneos*' -prune | head -n1)
-          [ -n "$APP" ] || { echo "No App.app found in derived data"; exit 1; }
-          echo "Built app: $APP"
+          APP=ios/build/Build/Products/Release-iphoneos/App.app
+          # hard checks: the .app must exist, carry its executable, and be a
+          # real bundle (a few MB at minimum) — otherwise fail loud instead
+          # of shipping a 212-byte empty .ipa.
+          [ -d "$APP" ]        || { echo "FAIL: $APP directory missing"; exit 1; }
+          BIN="$APP/App"
+          [ -f "$BIN" ]        || { echo "FAIL: executable $BIN missing"; exit 1; }
+          BYTES=$(wc -c < "$BIN")
+          echo "App.app executable: $BYTES bytes"
+          [ "$BYTES" -gt 100000 ] || { echo "FAIL: .app too small (empty build?)"; exit 1; }
+          du -sh "$APP"
+          # leave a small machine-readable diagnostic trail for the run
+          {
+            echo "App.app: $(du -sh "$APP" | cut -f1)"
+            echo "executable: $BIN ($(wc -c < "$BIN") bytes)"
+            echo "--- top 40 files in bundle ---"
+            find "$APP" -maxdepth 2 | head -40
+          } > ios-diagnostics.txt
           rm -rf Payload dialer-unsigned.ipa
           mkdir Payload
           cp -R "$APP" Payload/
           # an .ipa is just a zip whose top-level entry is Payload/
           zip -qq -X dialer-unsigned.ipa Payload
           ls -lh dialer-unsigned.ipa
+          unzip -l dialer-unsigned.ipa | head -30
+          unzip -l dialer-unsigned.ipa >> ios-diagnostics.txt 2>&1
+
+      - name: Diagnostics (on failure)
+        if: failure()
+        run: |
+          set -uo pipefail
+          {
+            echo "=== xcodebuild -list ==="
+            xcodebuild -list -workspace ios/App/App.xcworkspace 2>&1 | head -30
+            echo "=== .app bundles under derived data ==="
+            find ios/build -name '*.app' -prune 2>/dev/null | head -20
+            echo "=== derived data dirs ==="
+            find ios/build -maxdepth 4 -type d 2>/dev/null | head -50
+            echo "=== .ipa if present ==="
+            ls -l dialer-unsigned.ipa 2>&1
+            unzip -l dialer-unsigned.ipa 2>&1 | head -30
+          } | tee -a ios-diagnostics.txt
+
+      - name: Upload build diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-build-diagnostics
+          path: web/ios-diagnostics.txt
+          retention-days: 7
 
       - name: Upload .ipa artifact
         uses: actions/upload-artifact@v4
