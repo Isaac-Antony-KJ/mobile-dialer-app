@@ -171,6 +171,36 @@ jobs:
             web/ios/xcodebuild.log
           retention-days: 7
 
+      # Post the diagnostics as a public check-run so a packaging/build
+      # failure is readable in the Checks tab without needing auth to
+      # download the artifact.
+      - name: Publish diagnostics (check-run)
+        if: ${{ !success() }}
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            let rep = '';
+            try { rep = fs.readFileSync('web/ios-diagnostics.txt', 'utf8'); } catch (e) {}
+            let log = '';
+            try { log = fs.readFileSync('web/ios/xcodebuild.log', 'utf8'); } catch (e) {}
+            const body =
+              '=== packaging report (ios-diagnostics.txt) ===\n' +
+              (rep || '(none)') +
+              '\n\n=== xcodebuild.log (last 30KB) ===\n' +
+              (log.slice(-30000) || '(none)');
+            await github.rest.checks.create({
+              repository_id: context.repo.repo_id,
+              sha: context.payload.sha,
+              name: 'ios diagnostics',
+              status: 'completed',
+              conclusion: 'neutral',
+              output: {
+                title: 'packaging + xcodebuild diagnostics',
+                text: body.slice(-60000) || '(nothing captured)'
+              }
+            });
+
       - name: Upload .ipa artifact
         uses: actions/upload-artifact@v4
         with:
