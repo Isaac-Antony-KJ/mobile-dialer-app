@@ -104,33 +104,44 @@ jobs:
 
       - name: Package unsigned .ipa
         run: |
-          set -euo pipefail
-          APP=ios/build/Build/Products/Release-iphoneos/App.app
-          # hard checks: the .app must exist, carry its executable, and be a
-          # real bundle (a few MB at minimum) — otherwise fail loud instead
-          # of shipping a 212-byte empty .ipa.
-          [ -d "$APP" ]        || { echo "FAIL: $APP directory missing"; exit 1; }
+          set -uo pipefail
+          CANDIDATE=ios/build/Build/Products/Release-iphoneos/App.app
+          [ -d "$CANDIDATE" ] || CANDIDATE=$(find ios/build -name 'App.app' -type d -print -quit 2>/dev/null)
+          { [ -n "$CANDIDATE" ] && [ -d "$CANDIDATE" ]; } || { echo "FAIL: no App.app found under ios/build"; find ios/build -name '*.app' 2>/dev/null | head; exit 1; }
+          # xcodebuild may expose the product as a symlink; cp -R of a symlink
+          # copies the link, not the files -> a 212-byte empty .ipa.
+          # Resolve to the real bundle path first.
+          APP=$(cd "$CANDIDATE" && pwd -P)
+          echo "app bundle: $APP (via $CANDIDATE)"
+          ls -la "$APP"
           BIN="$APP/App"
-          [ -f "$BIN" ]        || { echo "FAIL: executable $BIN missing"; exit 1; }
+          [ -f "$BIN" ] || { echo "FAIL: executable $BIN missing"; exit 1; }
           BYTES=$(wc -c < "$BIN")
-          echo "App.app executable: $BYTES bytes"
-          [ "$BYTES" -gt 100000 ] || { echo "FAIL: .app too small (empty build?)"; exit 1; }
+          echo "executable: $BYTES bytes"
+          [ "$BYTES" -gt 100000 ] || { echo "FAIL: executable too small (empty build?)"; exit 1; }
           du -sh "$APP"
-          # leave a small machine-readable diagnostic trail for the run
-          {
-            echo "App.app: $(du -sh "$APP" | cut -f1)"
-            echo "executable: $BIN ($(wc -c < "$BIN") bytes)"
-            echo "--- top 40 files in bundle ---"
-            find "$APP" -maxdepth 2 | head -40
-          } > ios-diagnostics.txt
           rm -rf Payload dialer-unsigned.ipa
           mkdir Payload
           cp -R "$APP" Payload/
-          # an .ipa is just a zip whose top-level entry is Payload/
-          zip -qq -X dialer-unsigned.ipa Payload
+          # the copy must contain real files, not just directories
+          FILECOUNT=$(find Payload -type f | wc -l | tr -d ' ')
+          echo "real files in Payload: $FILECOUNT"
+          [ "$FILECOUNT" -gt 50 ] || { echo "FAIL: copy has no real files"; find Payload -maxdepth 4 | head -40; exit 1; }
+          # ditto is Apple's archiver: correct resource-fork / symlink handling
+          ditto -c -k --keepParent Payload dialer-unsigned.ipa
+          IPA_BYTES=$(wc -c < dialer-unsigned.ipa | tr -d ' ')
+          echo "packaged ipa: $IPA_BYTES bytes"
+          [ "$IPA_BYTES" -gt 500000 ] || { echo "FAIL: .ipa under 500KB - listing:"; unzip -l dialer-unsigned.ipa 2>/dev/null | head -40; exit 1; }
           ls -lh dialer-unsigned.ipa
           unzip -l dialer-unsigned.ipa | head -30
-          unzip -l dialer-unsigned.ipa >> ios-diagnostics.txt 2>&1
+          {
+            echo "bundle: $APP ($(du -sh "$APP" | cut -f1))"
+            echo "executable bytes: $BYTES"
+            echo "real files in Payload: $FILECOUNT"
+            echo "ipa bytes: $IPA_BYTES"
+            echo "--- unzip -l ---"
+            unzip -l dialer-unsigned.ipa | head -40
+          } > ios-diagnostics.txt
 
       - name: Diagnostics (on failure)
         if: failure()
