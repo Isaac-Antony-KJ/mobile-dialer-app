@@ -1,0 +1,81 @@
+name: Build unsigned iOS .ipa
+
+# Produces an UNSIGNED .ipa artifact that can be inspected/downloaded.
+# NOTE: iOS will not *execute* an unsigned .ipa on a device — this archive is
+# a valid `Payload/QueueDialer.app` bundle for review, diffing and as the
+# starting point for a free Apple-ID ad-hoc signature (see README-web/ios.md).
+on:
+  push:
+    branches: [ main, 'design/**' ]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build-ipa:
+    name: Build unsigned .ipa
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: web
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install dependencies
+        run: npm install
+
+      # The iOS Xcode project is committed; only scaffold if it is missing.
+      - name: Ensure iOS platform
+        run: test -d ios || npx cap add ios
+
+      - name: Patch Info.plist (tel scheme)
+        run: node scripts/patch-ios-plist.js
+
+      - name: Build bridge + sync web assets into the native project
+        run: npm run sync
+
+      - name: Install CocoaPods
+        run: cd ios && pod install
+
+      - name: Build .app (unsigned)
+        run: |
+          set -euo pipefail
+          PROJ=$(ls -d ios/*.xcodeproj | grep -vi 'capacitor' | head -n1)
+          SCHEME=$(basename "$PROJ" .xcodeproj)
+          echo "Building scheme: $SCHEME"
+          xcodebuild \
+            -project "$PROJ" \
+            -scheme "$SCHEME" \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath ios/build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            build
+
+      - name: Package unsigned .ipa
+        run: |
+          set -euo pipefail
+          APP=$(find ios/build -path '*Release-iphoneos*' -name '*.app' -prune | head -n1)
+          echo "Built app: $APP"
+          rm -rf Payload dialer-unsigned.ipa
+          mkdir Payload
+          cp -R "$APP" Payload/
+          # an .ipa is just a zip whose top-level entry is Payload/
+          zip -qq -X dialer-unsigned.ipa Payload
+          ls -lh dialer-unsigned.ipa
+
+      - name: Upload .ipa artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: dialer-unsigned.ipa
+          path: web/dialer-unsigned.ipa
+          retention-days: 14

@@ -1,0 +1,20 @@
+{
+  "name": "queue-dialer-web",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Queue Dialer — web build wrapped in Capacitor (iOS sideload target)",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "sync": "npm run build && cap sync ios",
+    "ios:open": "cap open ios"
+  },
+  "dependencies": {
+    "@capacitor/core": "^7.0.0",
+    "@capacitor/haptics": "^7.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.0.0",
+    "@capacitor/ios": "^7.0.0",
+    "esbuild": "^0.25.0"
+  }
+}

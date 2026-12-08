@@ -1,0 +1,12 @@
+{
+  "appId": "com.example.queuedialer",
+  "appName": "Queue Dialer",
+  "webDir": "dist",
+  "backgroundColor": "#0b1220",
+  "android": {
+    "allowMixedContent": false
+  },
+  "ios": {
+    "contentDebug": false
+  }
+}

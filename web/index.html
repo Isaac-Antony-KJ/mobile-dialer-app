@@ -1,0 +1,697 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- iOS safe-area: let the page run edge-to-edge under the status bar + home indicator -->
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Queue Dialer">
+<meta name="theme-color" content="#0b1220">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Queue Dialer</title>
+<!-- Bundled Capacitor JS bridge (built by `npm run build`). Absent in a
+     plain-browser preview — the app degrades to Vibration-API haptics. -->
+<script src="capacitor.js" onerror="console.warn('capacitor.js not built — running in plain-browser mode')"></script>
+<style>
+/* ============================================================
+   iOS Liquid Glass & tactile "Not Boring" aesthetic
+   ============================================================ */
+:root{
+  --glass-blur: 24px;
+  --glass-saturate: 180%;
+  --spring: cubic-bezier(0.34, 1.56, 0.64, 1); /* iOS-style overshoot */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --accent: 88, 166, 255;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+}
+*{ box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body{
+  margin:0; padding:0; height:100%;
+  overflow: hidden;               /* no rubber-band scrolling */
+  overscroll-behavior: none;
+  touch-action: manipulation;      /* no double-tap zoom */
+  -webkit-user-select: none; user-select: none;
+  -webkit-touch-callout: none;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+}
+/* Rich ambient gradient backdrop behind the glass */
+body{
+  background:
+    radial-gradient(1100px 800px at 15% -10%, rgba(120,90,255,.55), transparent 60%),
+    radial-gradient(900px 700px at 110% 30%, rgba(0,190,255,.45), transparent 55%),
+    radial-gradient(900px 900px at 50% 120%, rgba(255,80,160,.40), transparent 60%),
+    linear-gradient(160deg, #0b1220 0%, #101a30 45%, #1b0f2e 100%);
+  color:#f2f5fa;
+}
+/* slow drifting aurora layer for ambient life */
+.aurora{
+  position: fixed; inset: -20%;
+  background:
+    radial-gradient(40% 35% at 30% 30%, rgba(255,120,200,.18), transparent 70%),
+    radial-gradient(45% 40% at 75% 70%, rgba(80,220,255,.18), transparent 70%);
+  animation: drift 26s var(--ease-out) infinite alternate;
+  pointer-events:none; z-index:0;
+}
+@keyframes drift{
+  from{ transform: translate3d(0,0,0) rotate(0deg); }
+  to  { transform: translate3d(4%, -3%, 0) rotate(8deg); }
+}
+
+.app{
+  position: relative; z-index:1;
+  height: 100dvh;
+  display: flex; flex-direction: column;
+  /* iOS safe area: content stays clear of status bar + home indicator */
+  padding: calc(var(--safe-top) + 12px) calc(14px + var(--safe-right))
+           calc(8px + var(--safe-bottom)) calc(14px + var(--safe-left));
+}
+
+/* ---------- shared glass material ---------- */
+.glass{
+  background: linear-gradient(150deg, rgba(255,255,255,.22), rgba(255,255,255,.06) 55%, rgba(255,255,255,.12));
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  border: 1px solid rgba(255,255,255,.28);
+  /* specular inner rim-light on top edge */
+  box-shadow:
+    inset 0 1px 1px rgba(255,255,255,.4),
+    inset 0 -1px 0 rgba(255,255,255,.08),
+    0 18px 40px rgba(0,0,0,.35),
+    0 4px 12px rgba(0,0,0,.22);
+}
+
+/* ---------- top bar / brand ---------- */
+.topbar{
+  display:flex; align-items:center; justify-content:space-between;
+  margin-bottom: 14px;
+}
+.brand{ display:flex; flex-direction:column; gap:2px; }
+.brand .eyebrow{
+  font-size:10px; letter-spacing:.22em; text-transform:uppercase;
+  color:rgba(255,255,255,.55);
+}
+.brand h1{
+  margin:0; font-size:22px; font-weight:700; letter-spacing:-.02em;
+  background: linear-gradient(120deg,#fff 20%, rgba(255,255,255,.6));
+  -webkit-background-clip:text; background-clip:text; color:transparent;
+}
+.icon-btn{
+  width:40px; height:40px; border-radius:50%;
+  display:grid; place-items:center; font-size:17px;
+  cursor:pointer; border:1px solid rgba(255,255,255,.28);
+  transition: transform .55s var(--spring), opacity .2s;
+  will-change: transform;
+}
+.icon-btn:active{ transform: scale(.86); }
+#muteBtn{ opacity:.9; }
+#muteBtn[aria-pressed="true"]{ opacity:.45; }
+
+/* ---------- tabs ---------- */
+.tabs{
+  display:flex; gap:8px;
+  padding:6px;
+  border-radius:18px;
+  margin-bottom: 16px;
+}
+.tab{
+  flex:1; text-align:center;
+  padding:10px 4px; border-radius:13px;
+  font-size:13px; font-weight:600;
+  color:rgba(255,255,255,.65);
+  cursor:pointer; position:relative;
+  transition: transform .5s var(--spring);
+  will-change: transform;
+}
+.tab.active{
+  color:#fff;
+  background: linear-gradient(150deg, rgba(255,255,255,.30), rgba(255,255,255,.08));
+  box-shadow: inset 0 1px 1px rgba(255,255,255,.45), 0 6px 16px rgba(0,0,0,.25);
+}
+.tab:active{ transform: scale(.94); }
+
+/* panels */
+.panel{ display:none; flex:1; min-height:0; }
+.panel.active{ display:flex; flex-direction:column; animation: panelIn .45s var(--spring); }
+@keyframes panelIn{
+  from{ opacity:0; transform: translateY(10px) scale(.985); }
+  to  { opacity:1; transform: none; }
+}
+
+/* ---------- display card (dialer) ---------- */
+.display-card{
+  border-radius:26px;
+  padding: 26px 20px 18px;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  min-height: 132px; margin-bottom: 14px;
+  position: relative;
+}
+#numberDisplay{
+  font-size: 40px; font-weight: 600; letter-spacing: .01em;
+  font-variant-numeric: tabular-nums;
+  display:flex; align-items:center; min-height:48px;
+  word-break: break-all; text-align:center;
+  max-width: 100%;
+}
+/* digits individually animate in/out */
+#numberDisplay .digit{
+  display:inline-block;
+  animation: digitIn .38s var(--spring);
+  text-shadow: 0 0 18px rgba(var(--accent), .45);
+}
+#numberDisplay .digit.leaving{
+  animation: digitOut .28s var(--ease-out) forwards;
+}
+@keyframes digitIn{
+  from{ opacity:0; transform: scale(.3) translateY(8px); filter: blur(4px); }
+  60% { filter: blur(0); }
+  to  { opacity:1; transform: none; }
+}
+@keyframes digitOut{
+  to{ opacity:0; transform: scale(.25) translateY(-6px); filter: blur(4px); }
+}
+#displayHint{
+  margin-top:8px; font-size:12px; color:rgba(255,255,255,.45); letter-spacing:.08em;
+}
+.dial-actions{
+  display:flex; gap:14px; width:100%; margin-top:18px;
+}
+.call-btn{
+  flex:1; border:none; cursor:pointer;
+  border-radius:999px; padding: 13px;
+  font-size:15px; font-weight:600; font-family:inherit;
+  color:#fff; display:flex; align-items:center; justify-content:center; gap:8px;
+  transition: transform .45s var(--spring);
+  will-change: transform;
+}
+.call-btn:active{ transform: scale(.93); }
+.call-btn.primary{
+  background: linear-gradient(150deg, #34c77b, #0fa958);
+  box-shadow: inset 0 1px 1px rgba(255,255,255,.5), 0 10px 22px rgba(20,180,90,.4);
+}
+.call-btn.ghost{
+  background: rgba(255,255,255,.10);
+  border: 1px solid rgba(255,255,255,.25);
+  box-shadow: inset 0 1px 1px rgba(255,255,255,.3);
+}
+
+/* ---------- keypad ---------- */
+.keypad{
+  display:grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+  padding: 6px;
+}
+.key{
+  position:relative;
+  aspect-ratio: 1.35;
+  border-radius: 26px;
+  border: 1px solid rgba(255,255,255,.25);
+  cursor:pointer;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  font-family:inherit;
+  /* layered translucent glass */
+  background: linear-gradient(150deg, rgba(255,255,255,.20), rgba(255,255,255,.05) 60%, rgba(255,255,255,.12));
+  backdrop-filter: blur(14px) saturate(160%);
+  -webkit-backdrop-filter: blur(14px) saturate(160%);
+  box-shadow:
+    inset 0 1px 1px rgba(255,255,255,.4),      /* specular rim */
+    inset 0 -6px 12px rgba(0,0,0,.12),         /* depth */
+    0 10px 24px rgba(0,0,0,.30);
+  transition: transform .45s var(--spring), box-shadow .3s;
+  will-change: transform;
+  user-select:none; -webkit-user-select:none;
+}
+.key .glyph{ font-size:34px; font-weight:300; line-height:1; }
+.key .letters{ font-size:8px; letter-spacing:.2em; color:rgba(255,255,255,.45); margin-top:3px; height:10px; }
+/* press state: scale + glow */
+.key.pressed{
+  transform: scale(.88);
+  box-shadow:
+    inset 0 1px 1px rgba(255,255,255,.55),
+    inset 0 0 26px rgba(var(--accent), .5),
+    0 4px 14px rgba(0,0,0,.35);
+}
+.key.pressed .glyph{
+  transform: scale(1.18);
+  text-shadow: 0 0 14px rgba(var(--accent), .9);
+  transition: transform .2s var(--spring), text-shadow .2s;
+}
+.key .glyph{ transition: transform .2s var(--spring); }
+.key.action-row{ }
+.key.del{
+  position:relative;
+}
+.key.del .glyph{ font-size:26px; }
+
+/* ---------- queue / active tabs ---------- */
+.list-card{
+  border-radius:24px;
+  padding: 16px;
+  overflow:auto;
+  flex:1;
+}
+.list-card h2{ margin:2px 2px 12px; font-size:15px; font-weight:700; }
+.q-item{
+  display:flex; align-items:center; gap:12px;
+  padding: 12px 14px; border-radius:16px;
+  background: rgba(255,255,255,.08);
+  border: 1px solid rgba(255,255,255,.16);
+  box-shadow: inset 0 1px 1px rgba(255,255,255,.25);
+  margin-bottom:10px;
+  cursor:pointer;
+  transition: transform .4s var(--spring);
+}
+.q-item:active{ transform: scale(.97); }
+.q-item .q-name{ font-size:14px; font-weight:600; flex:1; }
+.q-item .q-phone{ font-size:13px; color:rgba(255,255,255,.6); font-variant-numeric: tabular-nums; }
+.q-item .q-badge{
+  font-size:10px; font-weight:700; letter-spacing:.08em;
+  padding:4px 9px; border-radius:999px;
+  background: rgba(var(--accent), .25);
+  color:#cfe4ff;
+}
+.empty{
+  margin:auto; text-align:center; color:rgba(255,255,255,.4); font-size:13px;
+  padding: 30px 20px;
+}
+input.q-input{
+  width:100%; margin: 2px 2px 12px;
+  background: rgba(255,255,255,.08);
+  border:1px solid rgba(255,255,255,.2);
+  border-radius: 14px;
+  padding: 12px 14px;
+  color:#fff; font-size:15px; font-family:inherit;
+  outline:none;
+  -webkit-user-select: text; user-select: text; /* the one editable field */
+}
+input.q-input::placeholder{ color:rgba(255,255,255,.4); }
+input.q-input:focus{
+  border-color: rgba(var(--accent), .7);
+  box-shadow: 0 0 0 3px rgba(var(--accent), .25), inset 0 1px 1px rgba(255,255,255,.3);
+}
+
+/* ---------- floating dock ---------- */
+.dock{
+  position: fixed;
+  left: 16px; right: calc(16px + var(--safe-right));
+  bottom: calc(12px + var(--safe-bottom));
+  padding: 10px;
+  display:flex; gap:10px;
+  border-radius: 26px;
+  z-index: 5;
+}
+.dock .dock-btn{
+  flex:1; text-align:center; cursor:pointer;
+  padding: 12px 6px; border-radius:18px;
+  font-size:13px; font-weight:600; color:rgba(255,255,255,.75);
+  background: rgba(255,255,255,.07);
+  border:1px solid rgba(255,255,255,.16);
+  box-shadow: inset 0 1px 1px rgba(255,255,255,.3);
+  transition: transform .45s var(--spring);
+}
+.dock .dock-btn:active{ transform: scale(.9); }
+.dock .dock-btn.primary{
+  background: linear-gradient(150deg, rgba(var(--accent), .95), rgba(var(--accent), .55));
+  color:#fff;
+  box-shadow: inset 0 1px 1px rgba(255,255,255,.5), 0 8px 20px rgba(var(--accent), .4);
+}
+
+/* toast */
+.toast{
+  position:fixed; left:50%; top: calc(18px + var(--safe-top));
+  transform: translateX(-50%) translateY(-30px);
+  background: rgba(20,26,40,.85);
+  backdrop-filter: blur(16px);
+  border:1px solid rgba(255,255,255,.25);
+  box-shadow: inset 0 1px 1px rgba(255,255,255,.35), 0 10px 26px rgba(0,0,0,.4);
+  padding: 10px 18px; border-radius: 999px;
+  font-size:13px; font-weight:600;
+  opacity:0; pointer-events:none; z-index:10;
+  transition: transform .5s var(--spring), opacity .3s;
+}
+.toast.show{ opacity:1; transform: translateX(-50%) translateY(0); }
+
+/* scroll polish */
+.list-card::-webkit-scrollbar{ width:0; }
+</style>
+</head>
+<body>
+<div class="aurora" aria-hidden="true"></div>
+
+<div class="app">
+  <div class="topbar">
+    <div class="brand">
+      <span class="eyebrow">Call Sheet</span>
+      <h1>Queue Dialer</h1>
+    </div>
+    <button id="muteBtn" class="glass icon-btn" aria-pressed="false" title="Toggle sounds" aria-label="Toggle sounds">🔊</button>
+  </div>
+
+  <div class="tabs glass" role="tablist" id="tabs">
+    <div class="tab active" role="tab" data-tab="dialer">Dialer</div>
+    <div class="tab" role="tab" data-tab="queue">Queue</div>
+    <div class="tab" role="tab" data-tab="active">Active</div>
+  </div>
+
+  <!-- DIALER -->
+  <section class="panel active" id="panel-dialer">
+    <div class="display-card glass">
+      <div id="numberDisplay" aria-live="polite"></div>
+      <div id="displayHint">ENTER NUMBER</div>
+      <div class="dial-actions">
+        <button class="call-btn primary" id="dialBtn">📞 Call</button>
+        <button class="call-btn ghost" id="addToQueueBtn">＋ Queue</button>
+      </div>
+    </div>
+    <div class="keypad glass" id="keypad" aria-label="Number keypad"></div>
+  </section>
+
+  <!-- QUEUE -->
+  <section class="panel" id="panel-queue">
+    <div class="list-card glass">
+      <h2>Queue · <span id="queueCount">0</span></h2>
+      <input class="q-input" id="quickAdd" placeholder="Name, number…" autocomplete="off">
+      <div id="queueList"></div>
+    </div>
+  </section>
+
+  <!-- ACTIVE -->
+  <section class="panel" id="panel-active">
+    <div class="list-card glass">
+      <h2>Active Call</h2>
+      <div id="activeBox" class="empty">No active call</div>
+    </div>
+  </section>
+
+  <!-- floating dock -->
+  <div class="dock glass" id="dock">
+    <div class="dock-btn" id="dockClear">Clear</div>
+    <div class="dock-btn primary" id="dockCall">📞 Dial</div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+"use strict";
+
+/* ================= state ================= */
+const numberEl  = document.getElementById("numberDisplay");
+const hintEl    = document.getElementById("displayHint");
+const queueList = document.getElementById("queueList");
+const queueCount= document.getElementById("queueCount");
+const quickAdd  = document.getElementById("quickAdd");
+const activeBox = document.getElementById("activeBox");
+const toastEl   = document.getElementById("toast");
+
+let number   = "";
+let muted    = localStorage.getItem("qd-muted") === "1";
+let queue    = JSON.parse(localStorage.getItem("qd-queue") || "[]");
+
+const KEYS = [
+  {d:"1", l:""},{d:"2", l:"ABC"},{d:"3", l:"DEF"},
+  {d:"4", l:"GHI"},{d:"5", l:"JKL"},{d:"6", l:"MNO"},
+  {d:"7", l:"PQRS"},{d:"8", l:"TUV"},{d:"9", l:"WXYZ"},
+  {d:"*", l:""},{d:"0", l:"#"},{d:"#", l:""}
+];
+
+/* ================= glass keypad build ================= */
+const keypad = document.getElementById("keypad");
+KEYS.forEach(k => {
+  const b = document.createElement("button");
+  b.className = "key";
+  b.dataset.key = k.d;
+  b.innerHTML = `<span class="glyph">${k.d}</span><span class="letters">${k.l}</span>`;
+  b.addEventListener("click", () => pressKey(k.d, b));
+  keypad.appendChild(b);
+});
+// delete key replaces bottom-right slot (a wide "Del" bar under the grid)
+const del = document.createElement("button");
+del.className = "key del action-row";
+del.style.gridColumn = "1 / -1";
+del.style.aspectRatio = "4 / 1";
+del.innerHTML = `<span class="glyph">⌫</span><span class="letters" style="display:none">DELETE</span>`;
+del.addEventListener("click", () => { pressDel(); del.classList.add("pressed"); setTimeout(()=>del.classList.remove("pressed"),180); });
+keypad.appendChild(del);
+
+/* ================= procedural Web Audio (no MP3s) ================= */
+let actx = null;
+function audio(){
+  if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+  if (actx.state === "suspended") actx.resume();
+  return actx;
+}
+// crisp mechanical "pop": fast pitch-drop sine + tiny noise tick
+function pop(freq = 1100){
+  if (muted) return;
+  try{
+    const ctx = audio();
+    const t = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const g   = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(freq, t);
+    osc.frequency.exponentialRampToValueAtTime(freq * 0.55, t + 0.06);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.28, t + 0.004);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.07);
+    osc.connect(g).connect(ctx.destination);
+    osc.start(t); osc.stop(t + 0.09);
+    // noise tick for the "click" transient
+    const len = 0.02, buf = ctx.createBuffer(1, ctx.sampleRate * len, ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = (Math.random()*2-1) * (1 - i/data.length);
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    const ng = ctx.createGain();
+    ng.gain.value = 0.06;
+    const hp = ctx.createBiquadFilter();
+    hp.type = "highpass"; hp.frequency.value = 2500;
+    src.connect(hp).connect(ng).connect(ctx.destination);
+    src.start(t);
+  }catch(e){ /* audio unavailable — stay silent */ }
+}
+// lower "thunk" for delete / clear
+function thunk(){ pop(320); }
+
+/* ================= Capacitor haptics, graceful web fallback =================
+   capacitor.js (built by `npm run build`, see scripts/build.mjs) exposes
+   window.Capacitor + the Haptics plugin. Native webview → real haptics;
+   plain browser → Vibration API fallback (no-op on iOS Safari). */
+function haptic(level){
+  // "light" = keypress, "medium" = tab/dial, "heavy" = clear
+  const C = window.Capacitor;
+  const H = C && C.Plugins ? C.Plugins.Haptics : null;
+  if (C && C.isNativePlatform && C.isNativePlatform() && H && H.impactOccurred){
+    try { H.impactOccurred({ style: level }).catch(function(){}); } catch(e){}
+    return;
+  }
+  // web fallback: short vibration where supported
+  if (navigator.vibrate){
+    navigator.vibrate(level === "heavy" ? 40 : level === "medium" ? 22 : 12);
+  }
+}
+
+/* ================= display: animated digits ================= */
+function renderNumber(){
+  // remove digits that disappear (from the right) with a leaving animation
+  const existing = [...numberEl.children];
+  const target = number.length;
+  existing.forEach((el, i) => {
+    if (i >= target){
+      el.classList.add("leaving");
+      setTimeout(() => el.remove(), 260);
+    } else if (number[i] !== el.textContent){
+      el.textContent = number[i];
+      el.classList.remove("leaving");
+      el.style.animation = "none";
+      void el.offsetWidth;
+      el.style.animation = "";
+    }
+  });
+  // add new digits
+  while (existing.length < target){
+    const span = document.createElement("span");
+    span.className = "digit";
+    span.textContent = number[existing.length];
+    numberEl.appendChild(span);
+    existing.push(span);
+  }
+  hintEl.textContent = target ? "" : "ENTER NUMBER";
+}
+
+/* ================= input handlers ================= */
+function pressKey(d, btn){
+  if (number.length >= 16){ thunk(); return; }
+  number += d;
+  pop(900 + number.length * 40);          // pitch rises as the number grows — tactile
+  haptic("light");
+  renderNumber();
+  if (btn){
+    btn.classList.add("pressed");
+    setTimeout(() => btn.classList.remove("pressed"), 180);
+  }
+}
+function pressDel(){
+  if (!number) return;
+  number = number.slice(0, -1);
+  thunk();
+  haptic("light");
+  renderNumber();
+}
+
+/* physical keyboard on desktop (nice to have, harmless on device) */
+document.addEventListener("keydown", e => {
+  const k = e.key;
+  if (/^[0-9*#]$/.test(k)){
+    const btn = keypad.querySelector(`[data-key="${CSS.escape(k)}"]`);
+    pressKey(k, btn);
+  } else if (k === "Backspace"){ e.preventDefault(); pressDel(); }
+});
+
+/* ================= calling via tel: ================= */
+function sanitize(s){
+  const digits = s.replace(/[^0-9+*#]/g, "").slice(0, 16);
+  return digits;
+}
+function dial(){
+  const n = sanitize(number);
+  if (n.length < 2){ toast("Enter a number first"); thunk(); return; }
+  haptic("medium");
+  location.href = "tel:" + n;           // iOS: opens native Phone app
+  setActive("calling " + n);
+}
+document.getElementById("dialBtn").addEventListener("click", dial);
+document.getElementById("dockCall").addEventListener("click", dial);
+
+function addToQueue(){
+  const n = sanitize(number);
+  if (!n){ toast("Enter a number first"); return; }
+  if (queue.some(c => c.phone === n)){ toast("Already in queue"); thunk(); return; }
+  queue.push({ name: number, phone: n });
+  saveQueue(); renderQueue();
+  number = ""; renderNumber();
+  toast("Queued ✓");
+}
+document.getElementById("addToQueueBtn").addEventListener("click", addToQueue);
+
+quickAdd.addEventListener("change", () => {
+  const raw = quickAdd.value.trim();
+  if (!raw) return;
+  const phone = sanitize(raw.split(",").pop());
+  const name  = (raw.includes(",") ? raw.split(",")[0] : "").trim() || phone;
+  if (!phone){ toast("No digits found"); return; }
+  queue.push({ name, phone });
+  quickAdd.value = "";
+  saveQueue(); renderQueue();
+  pop(700); haptic("light");
+});
+
+function saveQueue(){ localStorage.setItem("qd-queue", JSON.stringify(queue)); }
+function renderQueue(){
+  queueCount.textContent = queue.length;
+  queueList.innerHTML = "";
+  if (!queue.length){
+    queueList.innerHTML = `<div class="empty">Queue is empty —<br>add a number below or use the Dialer tab.</div>`;
+    return;
+  }
+  queue.forEach((c, i) => {
+    const row = document.createElement("div");
+    row.className = "q-item";
+    row.innerHTML = `<span class="q-name"></span><span class="q-phone"></span><span class="q-badge">CALL</span>`;
+    row.querySelector(".q-name").textContent = c.name;
+    row.querySelector(".q-phone").textContent = c.phone;
+    row.addEventListener("click", () => {
+      number = c.phone; renderNumber();
+      switchTab("dialer");
+      pop(750); haptic("medium");
+    });
+    queueList.appendChild(row);
+  });
+}
+function clearAll(){
+  queue = []; saveQueue(); renderQueue();
+  number = ""; renderNumber();
+  setActive(null);
+  thunk(); haptic("heavy");
+  toast("Cleared");
+}
+document.getElementById("dockClear").addEventListener("click", clearAll);
+
+/* ================= active-call panel ================= */
+function setActive(what){
+  activeBox.innerHTML = "";
+  if (what){
+    activeBox.className = "";
+    activeBox.innerHTML = `<div class="q-item" style="margin:0"><span class="q-name">${what.replace("calling ","")} </span><span class="q-badge">IN CALL</span></div>
+      <div class="empty" style="padding-top:18px">Hanging up when the Phone app returns.</div>`;
+    activeBox.querySelector(".q-name").textContent = what.replace("calling ","");
+  } else {
+    activeBox.className = "empty";
+    activeBox.textContent = "No active call";
+  }
+}
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) return;
+  if (activeBox.querySelector(".q-badge")){
+    // Phone app was opened; iOS brings us back after the call
+    setTimeout(() => setActive(null), 4000);
+  }
+});
+
+/* ================= tabs with spring physics ================= */
+const tabs = [...document.querySelectorAll(".tab")];
+const panels = {
+  dialer: document.getElementById("panel-dialer"),
+  queue:  document.getElementById("panel-queue"),
+  active: document.getElementById("panel-active")
+};
+function switchTab(name){
+  tabs.forEach(t => t.classList.toggle("active", t.dataset.tab === name));
+  Object.entries(panels).forEach(([k, p]) => p.classList.toggle("active", k === name));
+  pop(600); haptic("medium");
+}
+tabs.forEach(t => t.addEventListener("click", () => switchTab(t.dataset.tab)));
+
+/* ================= mute toggle ================= */
+const muteBtn = document.getElementById("muteBtn");
+function renderMute(){
+  muteBtn.textContent = muted ? "🔇" : "🔊";
+  muteBtn.setAttribute("aria-pressed", String(muted));
+}
+muteBtn.addEventListener("click", () => {
+  muted = !muted;
+  localStorage.setItem("qd-muted", muted ? "1" : "0");
+  renderMute();
+  if (!muted) pop(900);
+  haptic("light");
+});
+renderMute();
+
+/* ================= toast ================= */
+let toastTimer = 0;
+function toast(msg){
+  toastEl.textContent = msg;
+  toastEl.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toastEl.classList.remove("show"), 1600);
+}
+
+/* ================= init ================= */
+renderQueue();
+renderNumber();
+// warm the audio context on first user gesture (iOS requirement)
+document.addEventListener("pointerdown", function once(){
+  audio();
+  document.removeEventListener("pointerdown", once);
+}, { once: true });
+})();
+</script>
+</body>
+</html>
