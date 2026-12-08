@@ -61,18 +61,40 @@ jobs:
             const fs = require('fs');
             let log = '';
             try { log = fs.readFileSync('ios/xcodebuild.log', 'utf8'); } catch (e) {}
-            await github.rest.checks.create({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              sha: context.payload.sha,
-              name: 'xcodebuild log',
-              status: 'completed',
-              conclusion: log.trim().length > 0 ? 'neutral' : 'failure',
-              output: {
-                title: 'xcodebuild build log',
-                text: log.slice(-60000) || '(no log captured)'
-              }
-            });
+            try {
+              await github.rest.checks.create({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                name: 'xcodebuild log',
+                sha: context.sha,
+                status: 'completed',
+                conclusion: log.trim().length > 0 ? 'neutral' : 'failure',
+                output: {
+                  title: 'xcodebuild build log',
+                  text: log.slice(-60000) || '(no log captured)'
+                }
+              });
+            } catch (err) {
+              // Never mask the real build failure with a publish error.
+              console.log('check-run publish failed (non-fatal):', String(err && err.message || err));
+            }
+
+      # The repo is public, so this artifact is anonymously downloadable via
+      # the GitHub API when the build fails — the reliable channel to read the
+      # compiler diagnostics.
+      - name: Ensure log exists
+        if: always()
+        run: |
+          set -uo pipefail
+          [ -f xcodebuild.log ] || echo "(no log captured)" > xcodebuild.log
+
+      - name: Upload xcodebuild log
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: xcodebuild-log
+          path: ios/xcodebuild.log
 
       - name: Locate and verify .app bundle
         run: |
