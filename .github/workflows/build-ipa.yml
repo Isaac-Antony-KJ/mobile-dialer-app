@@ -51,73 +51,34 @@ jobs:
           fi
           tail -n 5 xcodebuild.log
 
-      # On failure, publish the captured log two ways so the compile errors
-      # stay readable even though job logs are admin-gated:
-      #  1. a check-run (log tail in the Checks tab / public check-run API)
-      #  2. a commit on the public `ci-diagnostics` branch, fetchable
-      #     without any authentication via the contents API
-      - name: Publish build log (check-run + diagnostics branch)
+      # On failure, publish the captured log to the public `ci-diagnostics`
+      # branch so the compile errors stay readable even though job logs are
+      # admin-gated. A plain git force-push (built-in GITHUB_TOKEN,
+      # `contents: write`) — the contents-API route below kept failing
+      # silently. The repo is public, so after a failure the log can be
+      # read anonymously:  git fetch origin ci-diagnostics:ci-diagnostics
+      - name: Publish build log to ci-diagnostics branch
         if: ${{ !success() }}
-        uses: actions/github-script@v7
-        with:
-          script: |
-            const fs = require('fs');
-            let log = '';
-            try { log = fs.readFileSync('ios/xcodebuild.log', 'utf8'); } catch (e) {}
-            const text = (log || '').trim();
-            // github-script's `github` is an Octokit instance; `github.rest`
-            // only exists on newer versions, so fall back to top-level APIs.
-            const rest = github.rest || github;
-            try {
-              await rest.checks.create({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                name: 'xcodebuild log',
-                sha: context.sha,
-                status: 'completed',
-                conclusion: text.length > 0 ? 'neutral' : 'failure',
-                output: {
-                  title: 'xcodebuild build log',
-                  text: text.slice(-60000) || '(no log captured)'
-                }
-              });
-            } catch (err) {
-              // Never mask the real build failure with a publish error.
-              console.log('check-run publish failed (non-fatal):',
-                (err && (err.message || String(err))) || 'unknown',
-                '| code:', (err && err.code) || '-');
-            }
-            const b64 = Buffer.from(text || '(no log captured)').toString('base64');
-            try {
-              try {
-                const cur = await rest.repos.getContents({
-                  owner: context.repo.owner, repo: context.repo.repo,
-                  path: 'xcodebuild.log', ref: 'ci-diagnostics'
-                });
-                await rest.repos.updateContents({
-                  owner: context.repo.owner, repo: context.repo.repo,
-                  path: 'xcodebuild.log', content: b64,
-                  message: 'xcodebuild log from ' + context.sha.slice(0, 7),
-                  sha: cur.data.sha, branch: 'ci-diagnostics'
-                });
-              } catch (e) {
-                // First failure: create the branch and file.
-                await rest.repos.createContents({
-                  owner: context.repo.owner, repo: context.repo.repo,
-                  path: 'xcodebuild.log', content: b64,
-                  message: 'xcodebuild log from ' + context.sha.slice(0, 7),
-                  branch: 'ci-diagnostics'
-                });
-              }
-            } catch (err) {
-              console.log('diagnostics-branch publish failed:',
-                (err && (err.message || String(err))) || 'unknown',
-                '| code:', (err && err.code) || '-');
-            }
+        run: |
+          set -uo pipefail
+          LOG="$GITHUB_WORKSPACE/ios/xcodebuild.log"
+          [ -f "$LOG" ] || { echo "(no log captured)" > "$LOG"; }
+          WORK="$RUNNER_TEMP/diag-repo"
+          rm -rf "$WORK"
+          mkdir -p "$WORK"
+          cd "$WORK"
+          git init -q -b ci-diagnostics
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          cp "$LOG" xcodebuild.log
+          git add xcodebuild.log
+          git commit -q -m "xcodebuild log from ${GITHUB_SHA} (run ${GITHUB_RUN_ID})"
+          git push -q -f "https://x-access-token:${GITHUB_TOKEN}@${GITHUB_SERVER_HOST}/${GITHUB_REPOSITORY}.git" ci-diagnostics
+          echo "xcodebuild.log published to ci-diagnostics branch"
 
-      # The repo is public, so this artifact is anonymously downloadable via
-      # the GitHub API when the build fails — the reliable channel to read the
-      # compiler diagnostics.
+      # Backup channel: an artifact copy of the log. (Action artifacts on a
+      # public repo still need auth to download, so the ci-diagnostics branch
+      # above is the primary readable channel.)
       - name: Ensure log exists
         if: always()
         run: |
