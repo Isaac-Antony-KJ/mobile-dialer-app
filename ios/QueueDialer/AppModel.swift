@@ -135,7 +135,7 @@ final class AppModel: ObservableObject {
     /// Jump straight to the next pending item without logging the current one
     /// (skips it). Used when the user wants to bail on a call.
     func skipCurrent() {
-        guard let item = currentItem else { return }
+        guard currentItem != nil else { return }
         logOutcome(.skipped, note: "")
     }
 

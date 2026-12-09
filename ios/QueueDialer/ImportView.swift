@@ -138,9 +138,11 @@ struct ContactsImporter: UIViewControllerRepresentable {
                     parent.showContacts = false; return
                 }
                 var phones: [String] = []
-                for phone in contact.structuredPhones {
-                    guard let raw = phone.value else { continue }
-                    if let san = PhoneImporter.sanitize(raw), san.filter(\.isNumber).count >= 5 {
+                for labeled in contact.phoneNumbers {
+                    // `phoneNumbers` is `[CNLabeledValue<CNPhoneNumber>]`,
+                    // so `.value.stringValue` is the number directly.
+                    let number = labeled.value.stringValue
+                    if let san = PhoneImporter.sanitize(number), san.filter(\.isNumber).count >= 5 {
                         phones.append(san)
                     }
                 }

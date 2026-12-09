@@ -71,14 +71,14 @@ struct ZipArchive {
     }
 
     /// Inflate a raw-deflate (ZIP method 8) payload with the system zlib.
-    /// Raw streams carry no zlib header, so `inflateInit2` is called with
+    /// Raw streams carry no zlib header, so `inflateInit2_` is called with
     /// `windowBits = -15` and the output buffer is grown until the stream ends.
     private func inflateRawDeflate(_ compressed: Data) -> Data? {
         let input = [UInt8](compressed)
         guard !input.isEmpty else { return Data() }
 
-        // zlib constants, defined locally in case the module doesn't expose
-        // the C macros.
+        // zlib status codes — the C macros (`#define Z_OK 0`, …) don't
+        // import into Swift, so they're declared locally.
         let zOk: Int32 = 0
         let zStreamEnd: Int32 = 1
         let zBufError: Int32 = -5
@@ -88,12 +88,24 @@ struct ZipArchive {
         var stream = z_stream()
         var out: [UInt8] = []
 
-        // The input buffer must stay alive for the whole inflate loop, so the
-        // loop runs inside this `withUnsafeBufferPointer` scope.
-        return input.withUnsafeBufferPointer { src -> Data? in
+        // The input buffer must stay alive for the whole inflate loop, so
+        // the loop runs inside this `withUnsafeMutableBufferPointer` scope.
+        // zlib declares `next_in` as a *mutable* pointer even for read-only
+        // input, so hand it a mutable view of our own array (zlib only
+        // reads it).
+        return input.withUnsafeMutableBufferPointer { src -> Data? in
             stream.next_in = src.baseAddress
             stream.avail_in = UInt32(src.count)
-            guard inflateInit2(&stream, rawWindowBits) == zOk else { return nil }
+            // `inflateInit2` is a C function-like macro — not callable from
+            // Swift. Call the underlying `inflateInit2_` function directly,
+            // passing a version string and the struct size the macro would.
+            // (zlib only checks the first character of the version.)
+            guard "1.2.12".withCString({ version in
+                inflateInit2_(&stream, rawWindowBits, version,
+                              Int32(MemoryLayout<z_stream>.size))
+            }) == zOk else {
+                return nil
+            }
 
             out.reserveCapacity(max(compressed.count * 4, 64 * 1024))
             var block = [UInt8](repeating: 0, count: 32 * 1024)

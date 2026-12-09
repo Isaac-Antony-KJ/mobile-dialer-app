@@ -9,14 +9,17 @@ enum FaceIDLock {
     /// on a successful match, false on failure or cancel.
     static func authenticate(reason: String = "Unlock your dialing session") async -> Bool {
         let context = LAContext()
-        var error: NSError?
         let policy: LAPolicy
         // Prefer biometric if the device can do it; otherwise the passcode.
+        // Only `.none` is named (it is the one case that has survived every
+        // SDK rename); `default` covers whatever the device's biometric
+        // type is (Face ID / Touch ID / Optic ID) without betting on the
+        // exact new case names.
         switch context.biometryType {
-        case .biometryFaceID, .biometryTouchID:
-            policy = .deviceOwnerAuthenticationWithBiometrics
         case .none:
             policy = .deviceOwnerAuthentication
+        default:
+            policy = .deviceOwnerAuthenticationWithBiometrics
         }
         return (try? await context.evaluatePolicy(policy, localizedReason: reason)) ?? false
     }
@@ -24,8 +27,8 @@ enum FaceIDLock {
     /// Whether the user actually has a biometric enrolled.
     static var supportsBiometrics: Bool {
         switch LAContext().biometryType {
-        case .biometryFaceID, .biometryTouchID: return true
-        default: return false
+        case .none: return false
+        default: return true
         }
     }
 }

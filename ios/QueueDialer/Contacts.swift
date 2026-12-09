@@ -20,16 +20,23 @@ enum ContactReader {
         var result: [Person] = []
         var seen = Set<String>()
 
-        // No keysToFetch: the key constants import as `String`, and a literal
-        // array of them can't satisfy the `[CNKeyDescriptor]` parameter. A
-        // keyless fetch also keeps `displayName` populated for grouping.
-        let request = CNContactFetchRequest()
+        // Explicit fetch keys — the keyless `CNContactFetchRequest()` is
+        // `NS_UNAVAILABLE` in the Xcode 26 SDK, so request exactly the fields
+        // we read.
+        let request = CNContactFetchRequest(keysToFetch: [
+            CNKeyDescriptor(for: CNContactProperty.names),
+            CNKeyDescriptor(for: CNContactProperty.phoneNumbers)
+        ])
 
         try? store.enumerateContacts(with: request) { contact, _ in
             // Collect, dedupe within the person, drop <5-digit phones.
             var phones: [String] = []
-            for phone in contact.structuredPhones {
-                guard let san = PhoneImporter.sanitize(phone.value) else { continue }
+            for labeled in contact.phoneNumbers {
+                // `phoneNumbers` is `[CNLabeledValue<CNPhoneNumber>]`, so
+                // `.value` is a `CNPhoneNumber` whose `stringValue` is the
+                // canonical number (no `Any` cast involved).
+                let number = labeled.value.stringValue
+                guard let san = PhoneImporter.sanitize(number) else { continue }
                 if san.filter(\.isNumber).count >= 5, !phones.contains(san) {
                     phones.append(san)
                 }
