@@ -18,24 +18,24 @@ struct ZipArchive {
         var ecd = -1
         var i = bytes.count - 22
         while i >= scanStart {
-            if u32(bytes, i) == 0x06054b50 { ecd = i; break }
+            if Self.u32(bytes, i) == 0x06054b50 { ecd = i; break }
             i -= 1
         }
         guard ecd >= 0 else { throw ZipError.badCentralDirectory }
 
-        let entryCount = Int(u16(bytes, ecd + 10))
+        let entryCount = Int(Self.u16(bytes, ecd + 10))
         var off = ecd + 12
 
         for _ in 0..<entryCount {
             guard off + 46 <= bytes.count else { break }
-            guard u32(bytes, off) == 0x02014b50 else { off += 1; continue }
+            guard Self.u32(bytes, off) == 0x02014b50 else { off += 1; continue }
 
-            let compression = Int(u16(bytes, off + 10))
-            let compressedSize = Int(u32(bytes, off + 20))
-            let nameLen = Int(u16(bytes, off + 28))
-            let extraLen = Int(u16(bytes, off + 30))
-            let commentLen = Int(u16(bytes, off + 32))
-            let localOff = Int(u32(bytes, off + 42))
+            let compression = Int(Self.u16(bytes, off + 10))
+            let compressedSize = Int(Self.u32(bytes, off + 20))
+            let nameLen = Int(Self.u16(bytes, off + 28))
+            let extraLen = Int(Self.u16(bytes, off + 30))
+            let commentLen = Int(Self.u16(bytes, off + 32))
+            let localOff = Int(Self.u32(bytes, off + 42))
             let name = String(decoding: bytes[(off + 46) ..< (off + 46 + nameLen)], as: UTF8.self)
 
             if !name.hasSuffix("/") {
