@@ -256,7 +256,9 @@ final class AppModel: ObservableObject {
         guard !queue.isEmpty, toDestination <= queue.count, !fromOffsets.isEmpty else { return }
         let moved = fromOffsets.sorted()
         var newQueue = queue
-        newQueue.move(fromOffsets: moved, toOffset: toDestination)
+        // `move(fromOffsets:)` takes the `IndexSet` itself; `moved` (a plain
+        // array) is only for the remap math below.
+        newQueue.move(fromOffsets: fromOffsets, toOffset: toDestination)
 
         /// Where a pre-move index lands after `move`. `toDestination` is in
         /// the original coordinate space (up to `count`); the block is

@@ -234,7 +234,7 @@ private struct ConfirmRestoreSheet: View {
     let session: HistorySession
     @EnvironmentObject var model: AppModel
     @Environment(\.dismiss) private var dismiss
-    @State private var mode: RestoreMode = .continue
+    @State private var mode: RestoreMode = .continue_
 
     private enum RestoreMode: String, CaseIterable, Identifiable {
         case continue_ = "continue"
