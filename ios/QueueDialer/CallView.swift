@@ -48,13 +48,13 @@ struct CallView: View {
         VStack(spacing: 16) {
             Image(systemName: "checkmark.seal.fill")
                 .font(.system(size: 52))
-                .foregroundStyle(.green)
+                .foregroundStyle(Theme.success)
             Text("All calls logged")
                 .font(.title2.bold())
             Text("\(model.queue.count) contacts · \(model.queue.filter { $0.isLogged }.count) logged")
                 .foregroundStyle(.secondary)
             Button("Finish & save to history") { model.finishSession() }
-                .buttonStyle(.borderedProminent)
+                .themedPrimaryButton()
         }
         .padding()
     }
@@ -104,9 +104,7 @@ struct CallView: View {
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 6)
                 }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.large)
-                .tint(.green)
+                .themedPrimaryButton()
                 .padding(.horizontal)
             }
         }
@@ -118,11 +116,14 @@ struct CallView: View {
     }
 }
 
-/// A formatted mm:ss timer string.
+/// A formatted timer string: `mm:ss` under an hour, `h:mm:ss` after.
 struct Timecode: Equatable {
     let elapsed: TimeInterval
     var display: String {
         let s = Int(elapsed)
+        if s >= 3600 {
+            return String(format: "%d:%02d:%02d", s / 3600, (s % 3600) / 60, s % 60)
+        }
         return String(format: "%02d:%02d", s / 60, s % 60)
     }
 }

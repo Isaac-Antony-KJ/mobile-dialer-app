@@ -19,12 +19,21 @@ struct HistoryView: View {
                     List {
                         Section {
                             ForEach(model.history) { session in
-                                sessionRow(session)
+                                sessionCard(session)
+                                    .listRowSeparator(.hidden)
+                                    .contentShape(Rectangle())
+                                    .onTapGesture { selected = session }
+                                    .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                                        Button(role: .destructive) {
+                                            model.deleteHistory(session)
+                                        } label: {
+                                            Label("Delete", systemImage: "trash")
+                                        }
+                                    }
                             }
-                            .onDelete { model.deleteHistory(at: $0) }
                         }
                     }
-                    .listStyle(.insetGrouped)
+                    .themedList()
                 }
             }
             .navigationTitle("History")
@@ -37,23 +46,103 @@ struct HistoryView: View {
         }
     }
 
-    private func sessionRow(_ session: HistorySession) -> some View {
+    /// One session card: header (label + absolute time), logged-progress bar,
+    /// and a row of outcome chips in `reportOrder`.
+    private func sessionCard(_ session: HistorySession) -> some View {
         let logged = session.items.filter { $0.isLogged }.count
-        return HStack {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(session.label)
-                    .font(.body.weight(.medium))
-                Text("\(logged)/\(session.items.count) logged · \(session.timestamp, style: .relative)")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+        let total = session.items.count
+        let fraction = total > 0 ? Double(logged) / Double(total) : 0
+        let chips = outcomeChips(for: session)
+
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(session.label)
+                        .font(.headline)
+                    Text(session.timestamp.formatted(date: .abbreviated, time: .shortened))
+                        .font(.caption)
+                        .foregroundStyle(Theme.secondaryLabel)
+                }
+                Spacer()
+                Text("\(logged)/\(total) logged")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(logged == total ? Theme.success : Theme.accent)
             }
-            Spacer()
-            Image(systemName: "chevron.right")
-                .font(.caption)
-                .foregroundStyle(.tertiary)
+
+            if total > 0 {
+                VStack(alignment: .leading, spacing: 3) {
+                    ProgressView(value: fraction)
+                        .tint(Theme.accent)
+                        .progressViewStyle(.linear)
+                        .scaleEffect(x: 1, y: 1.7, anchor: .center)
+                    Text("\(Int((fraction * 100).rounded()))% complete")
+                        .font(.caption2)
+                        .foregroundStyle(Theme.tertiaryLabel)
+                }
+            }
+
+            if !chips.isEmpty {
+                HStack(spacing: 6) {
+                    ForEach(Array(chips.enumerated()), id: \.offset) { _, chip in
+                        chipView(chip)
+                    }
+                }
+            }
+
+            HStack(spacing: 4) {
+                Image(systemName: "chevron.right")
+                    .font(.caption)
+                    .foregroundStyle(Theme.tertiaryLabel)
+                Text("View report")
+                    .font(.caption)
+                    .foregroundStyle(Theme.tertiaryLabel)
+            }
         }
-        .contentShape(Rectangle())
-        .onTapGesture { selected = session }
+        .padding(.vertical, 4)
+        .themedCard()
+        .padding(.vertical, 2)
+        .animation(Animation.gentleSpring, value: model.history.count)
+    }
+
+    /// Outcome counts shown as chips, in fixed report order, only non-zero.
+    private func outcomeChips(for session: HistorySession) -> [(status: QueueItem.Status, count: Int)] {
+        QueueItem.Status.reportOrder.compactMap { status in
+            let count = session.items.filter { $0.status == status }.count
+            return count > 0 ? (status, count) : nil
+        }
+    }
+
+    private func chipView(_ chip: (status: QueueItem.Status, count: Int)) -> some View {
+        let color = Theme.color(for: chip.status)
+        return HStack(spacing: 4) {
+            Image(systemName: chip.status.symbol)
+                .font(.caption2)
+            Text(chip.status.displayName)
+                .font(.caption.weight(.medium))
+            Text("\(chip.count)")
+                .font(.caption.weight(.bold))
+        }
+        .foregroundStyle(color)
+        .padding(.horizontal, 8)
+        .padding(.vertical, 4)
+        .background(color.opacity(0.14), in: Capsule())
+        .overlay(Capsule().stroke(color.opacity(0.35), lineWidth: 0.5))
+    }
+}
+
+// MARK: - Status visuals
+
+extension QueueItem.Status {
+    /// SF Symbol for chips / breakdown rows.
+    var symbol: String {
+        switch self {
+        case .pending:   return "clock"
+        case .answered:  return "checkmark.circle.fill"
+        case .noAnswer:  return "xmark.circle"
+        case .voicemail: return "record.circle"
+        case .callback:  return "arrow.uturn.left.circle"
+        case .skipped:   return "forward.end.alt"
+        }
     }
 }
 
@@ -66,18 +155,37 @@ private struct HistoryDetailSheet: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        NavigationStack {
+        let logged = session.items.filter { $0.isLogged }.count
+        return NavigationStack {
             List {
+                Section {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(session.timestamp.formatted(date: .abbreviated, time: .shortened))
+                            .font(.caption)
+                            .foregroundStyle(Theme.secondaryLabel)
+                        Text("\(session.items.count) contacts · \(logged) logged")
+                            .font(.subheadline.weight(.medium))
+                    }
+                }
                 Section("Outcomes") {
                     ForEach(QueueItem.Status.reportOrder) { status in
                         let count = session.items.filter { $0.status == status }.count
                         if count > 0 {
-                            HStack {
+                            HStack(spacing: 10) {
+                                Image(systemName: status.symbol)
+                                    .font(.body)
+                                    .foregroundStyle(Theme.color(for: status))
+                                    .frame(width: 22)
                                 Text(status.displayName).font(.body)
                                 Spacer()
-                                Text("\(count)").font(.body).foregroundStyle(.secondary)
+                                Text("\(count)").font(.body.weight(.semibold)).foregroundStyle(.secondary)
                             }
                         }
+                    }
+                    if session.items.isEmpty {
+                        Text("No contacts in this session.")
+                            .font(.footnote)
+                            .foregroundStyle(Theme.tertiaryLabel)
                     }
                 }
                 Section {
@@ -85,13 +193,15 @@ private struct HistoryDetailSheet: View {
                         restoreTarget = session
                         dismiss()
                     }
-                    .disabled(session.items.isEmpty)
+                    .themedPrimaryButton()
 
                     Button("Share report (.txt)") {
                         if let url = writeReport() { reportFile = ReportFile(url: url) }
                     }
+                    .themedSecondaryButton()
                 }
             }
+            .themedList()
             .navigationTitle("Session report")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

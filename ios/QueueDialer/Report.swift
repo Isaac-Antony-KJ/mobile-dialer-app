@@ -80,6 +80,9 @@ enum Report {
     }
 
     private static func mmss(_ total: Int) -> String {
-        String(format: "%02d:%02d", total / 60, total % 60)
+        if total >= 3600 {
+            return String(format: "%d:%02d:%02d", total / 3600, (total % 3600) / 60, total % 60)
+        }
+        return String(format: "%02d:%02d", total / 60, total % 60)
     }
 }

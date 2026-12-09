@@ -29,7 +29,7 @@ struct RootView: View {
                 .tag(Tab.history)
         }
         .environmentObject(model)
-        .tint(.accentColor)
+        .tint(Theme.accent)
         .task {
             // Offer a resume after a cold start.
             if let pending = model.pendingResume {

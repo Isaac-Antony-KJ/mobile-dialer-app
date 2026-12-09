@@ -35,8 +35,8 @@ targets:
         CODE_SIGNING_REQUIRED: NO
         CODE_SIGNING_ALLOWED: NO
         PROVISIONING_PROFILE: ""
-        # Keep the app launch screen a plain SwiftUI view.
-        ASSETCATALOG_COMPILER_APPICON_NAME: ""
+        # App icon comes from Assets.xcassets (AppIcon.appiconset).
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
     info:
       # Extra keys that are easier to keep in a real Info.plist file than in
       # xcodegen `properties`. This block is merged into that file on generate.
@@ -47,6 +47,7 @@ targets:
         CFBundleDisplayName: "Queue Dialer"
         CFBundleShortVersionString: "1.0"
         CFBundleVersion: "1"
+        CFBundleIconName: AppIcon
         LSRequiresIPhoneOS: true
         UILaunchScreen: {}
         UISupportedInterfaceOrientations:

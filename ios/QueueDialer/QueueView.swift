@@ -8,6 +8,7 @@ struct QueueView: View {
     @EnvironmentObject var model: AppModel
     @State private var textReport: ReportFile?
     @State private var csvReport: ReportFile?
+    @State private var search = ""
 
     var body: some View {
         TabRoot {
@@ -19,12 +20,14 @@ struct QueueView: View {
                 } else {
                     List {
                         Section {
-                            ForEach(Array(model.queue.enumerated()), id: \.element.id) { index, item in
+                            ForEach(filtered, id: \.item.id) { index, item in
                                 row(index: index, item: item)
                             }
                         }
                     }
-                    .listStyle(.insetGrouped)
+                    .themedList()
+                    .searchable(text: $search, prompt: "Filter by name or number")
+                    .animation(Animation.standardEase, value: search)
                 }
             }
             .navigationTitle("Queue (\(model.queue.count))")
@@ -49,6 +52,20 @@ struct QueueView: View {
             }
             .sheet(item: $textReport) { file in ShareView(url: file.url, title: "Session report (txt)") }
             .sheet(item: $csvReport) { file in ShareView(url: file.url, title: "Session report (csv)") }
+        }
+    }
+
+    /// The queue filtered by the search text (name or phone), keeping the
+    /// original indices so row taps still move the real cursor. Empty search
+    /// returns the whole queue — the filter is safe and purely cosmetic.
+    private var filtered: [(index: Int, item: QueueItem)] {
+        let q = search.lowercased().trimmingCharacters(in: .whitespaces)
+        guard !q.isEmpty else {
+            return model.queue.enumerated().map { index, item in (index: index, item: item) }
+        }
+        return model.queue.enumerated().compactMap { index, item in
+            let hay = (item.name.lowercased() + " " + item.phone.lowercased())
+            return hay.contains(q) ? (index: index, item: item) : nil
         }
     }
 
@@ -83,23 +100,13 @@ struct QueueView: View {
     }
 
     private func statusBadge(_ status: QueueItem.Status) -> some View {
-        Text(status.displayName)
+        let color = Theme.color(for: status)
+        return Text(status.displayName)
             .font(.caption2.weight(.medium))
             .padding(.horizontal, 8)
             .padding(.vertical, 3)
-            .foregroundStyle(statusColor(status))
-            .background(statusColor(status).opacity(0.15), in: Capsule())
-    }
-
-    private func statusColor(_ s: QueueItem.Status) -> Color {
-        switch s {
-        case .pending:   return .gray
-        case .answered:  return .green
-        case .noAnswer:  return .orange
-        case .voicemail: return .purple
-        case .callback:  return .blue
-        case .skipped:   return .secondary
-        }
+            .foregroundStyle(color)
+            .background(color.opacity(0.15), in: Capsule())
     }
 
     // MARK: - Report export

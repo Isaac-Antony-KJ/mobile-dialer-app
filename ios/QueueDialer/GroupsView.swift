@@ -25,7 +25,7 @@ struct GroupsView: View {
                             .onDelete { model.deleteGroup(at: $0) }
                         }
                     }
-                    .listStyle(.insetGrouped)
+                    .themedList()
                 }
             }
             .navigationTitle("Groups")

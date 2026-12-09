@@ -11,6 +11,7 @@ struct ImportView: View {
     @State private var showContacts = false
     @State private var importError: String?
     @State private var importedCount = 0
+    @State private var pastedText = ""
 
     // Manual entry fields.
     @State private var newName = ""
@@ -47,7 +48,7 @@ struct ImportView: View {
                     }
                 }
 
-                Section("Add a contact manually") {
+                Section {
                     TextField("Name", text: $newName)
                         .textInputAutocapitalization(.words)
                     TextField("Phone", text: $newPhone)
@@ -57,9 +58,34 @@ struct ImportView: View {
                         .onSubmit { addManual() }
                     Button("Add to queue") { addManual() }
                         .disabled(!newPhone.isValidManualPhone)
+                } header: {
+                    Text("Add a contact manually")
+                }
+
+                Section {
+                    TextEditor(text: $pastedText)
+                        .frame(minHeight: 88, maxHeight: 220)
+                        .font(.body.monospaced())
+                        .autocorrectionDisabled()
+                        .scrollContentBackground(.hidden)
+                        .themedCard()
+                    Button {
+                        addPasted()
+                    } label: {
+                        Label("Add pasted contacts", systemImage: "paperclip")
+                            .frame(maxWidth: .infinity)
+                    }
+                    .themedPrimaryButton()
+                    .disabled(pastedText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                } header: {
+                    Text("Paste a list")
+                } footer: {
+                    Text("One contact per line:  name  number. Lines without a valid phone are skipped.")
+                        .font(.footnote)
+                        .foregroundStyle(Theme.tertiaryLabel)
                 }
             }
-            .listStyle(.insetGrouped)
+            .themedList()
             .navigationTitle("Import")
             .fileImporter(isPresented: $showFileImporter, allowedContentTypes: [.commaSeparatedText, .spreadsheet, .zip]) { result in
                 handleFile(result)
@@ -89,6 +115,21 @@ struct ImportView: View {
             importError = "Could not open file: \(error.localizedDescription)"
             Haptics.error()
         }
+    }
+
+    private func addPasted() {
+        let items = PhoneImporter.parsePasted(pastedText)
+        if items.isEmpty {
+            importError = "No valid contacts found in the pasted text — each line needs a phone number (7–15 digits)."
+            Haptics.error()
+            return
+        }
+        model.queue.append(contentsOf: items)
+        if model.phase == .idle { model.start(queue: model.queue) }
+        pastedText = ""
+        importedCount = items.count
+        importError = nil
+        Haptics.outcome()
     }
 
     private func addManual() {

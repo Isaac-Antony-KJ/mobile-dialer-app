@@ -99,6 +99,35 @@ enum PhoneImporter {
         }
     }
 
+    // MARK: - Pasted text
+    /// Parses pasted lines of `<name> <number>` (or just `<number>`) into a
+    /// queue. Each non-empty line: the last whitespace-separated token is the
+    /// phone candidate, everything before it is the name. A line is accepted
+    /// when its phone has 7–15 digits after sanitization; duplicates are
+    /// dropped (first one wins). Lines that don't parse are simply skipped —
+    /// paste is forgiving, no header-skip rules like CSV.
+    static func parsePasted(_ text: String) -> [QueueItem] {
+        var seen = Set<String>()
+        var out: [QueueItem] = []
+        for raw in text.components(separatedBy: .newlines) {
+            let line = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+            if line.isEmpty { continue }
+            // Also accept horizontal tabs / multiple spaces between fields.
+            let tokens = line.components(separatedBy: .whitespacesAndNewlines)
+                .filter { !$0.isEmpty }
+            guard tokens.count >= 1 else { continue }
+            let phoneRaw = tokens.last!
+            let nameTokens = tokens.dropLast()
+            guard let san = sanitize(phoneRaw) else { continue }
+            let digits = digitCount(san)
+            guard digits >= 7 && digits <= 15 else { continue }
+            guard seen.insert(san).inserted else { continue }
+            let name = nameTokens.isEmpty ? "Unknown" : nameTokens.joined(separator: " ")
+            out.append(QueueItem(name: name, phone: san))
+        }
+        return out
+    }
+
     // MARK: - Shared rules
 
     static func sanitize(_ raw: String) -> String? {
