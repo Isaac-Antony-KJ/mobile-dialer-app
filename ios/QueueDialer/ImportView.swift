@@ -149,8 +149,14 @@ struct ContactsImporter: UIViewControllerRepresentable {
                 // A contact with no usable number is skipped (matches Android's
                 // Contact model, which always carries a phone).
                 if !phones.isEmpty {
-                    let name = contact.displayName.isEmpty ? "Unknown" : contact.displayName
-                    for p in phones { parent.model.queue.append(QueueItem(name: name, phone: p)) }
+                    // `displayName` is unavailable in the Xcode 26 SDK — the
+                    // picker returns fully-populated contacts, so build the
+                    // name from the given/family name fields.
+                    let name = [contact.givenName, contact.familyName]
+                        .filter { !$0.isEmpty }
+                        .joined(separator: " ")
+                    let personName = name.isEmpty ? "Unknown" : name
+                    for p in phones { parent.model.queue.append(QueueItem(name: personName, phone: p)) }
                     if parent.model.phase == .idle { parent.model.start(queue: parent.model.queue) }
                     parent.importedCount = phones.count
                 }

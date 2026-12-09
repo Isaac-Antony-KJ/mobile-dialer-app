@@ -22,10 +22,13 @@ enum ContactReader {
 
         // Explicit fetch keys — the keyless `CNContactFetchRequest()` is
         // `NS_UNAVAILABLE` in the Xcode 26 SDK, so request exactly the fields
-        // we read.
+        // we read. The global key constants are the concrete `CNKeyDescriptor`
+        // instances (the type is now a protocol, so it can't be instantiated
+        // directly and `CNContactProperty` has no static members).
         let request = CNContactFetchRequest(keysToFetch: [
-            CNKeyDescriptor(for: CNContactProperty.names),
-            CNKeyDescriptor(for: CNContactProperty.phoneNumbers)
+            CNContactGivenNameKey as CNKeyDescriptor,
+            CNContactFamilyNameKey as CNKeyDescriptor,
+            CNContactPhoneNumbersKey as CNKeyDescriptor
         ])
 
         try? store.enumerateContacts(with: request) { contact, _ in
@@ -43,9 +46,14 @@ enum ContactReader {
             }
             guard !phones.isEmpty else { return }
 
-            let name = contact.displayName.isEmpty ? "Unknown" : contact.displayName
+            // `displayName` is unavailable in the Xcode 26 SDK — assemble it
+            // from the given/family name keys we requested above.
+            let name = [contact.givenName, contact.familyName]
+                .filter { !$0.isEmpty }
+                .joined(separator: " ")
+            let personName = name.isEmpty ? "Unknown" : name
             // Drop phones already seen elsewhere in the book.
-            result.append(Person(name: name, phones: phones.filter { seen.insert($0).inserted }))
+            result.append(Person(name: personName, phones: phones.filter { seen.insert($0).inserted }))
         }
         return result
     }

@@ -74,7 +74,7 @@ struct ZipArchive {
     /// Raw streams carry no zlib header, so `inflateInit2_` is called with
     /// `windowBits = -15` and the output buffer is grown until the stream ends.
     private func inflateRawDeflate(_ compressed: Data) -> Data? {
-        let input = [UInt8](compressed)
+        var input = [UInt8](compressed)
         guard !input.isEmpty else { return Data() }
 
         // zlib status codes — the C macros (`#define Z_OK 0`, …) don't
