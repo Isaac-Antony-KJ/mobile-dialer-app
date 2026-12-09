@@ -226,11 +226,23 @@ private struct HistoryDetailSheet: View {
 }
 
 /// A confirmation sheet shown before overwriting the live queue with a
-/// restored history session.
+/// restored history session. The caller picks how to load it:
+/// - **Continue** keeps the logged outcomes and notes; the live session opens
+///   on the first contact that is still pending.
+/// - **Start fresh** resets every contact to pending, for a clean re-run.
 private struct ConfirmRestoreSheet: View {
     let session: HistorySession
     @EnvironmentObject var model: AppModel
     @Environment(\.dismiss) private var dismiss
+    @State private var mode: RestoreMode = .continue
+
+    private enum RestoreMode: String, CaseIterable, Identifiable {
+        case continue_ = "continue"
+        case fresh = "fresh"
+        var id: String { rawValue }
+    }
+
+    private var loggedCount: Int { session.items.filter { $0.isLogged }.count }
 
     var body: some View {
         NavigationStack {
@@ -242,6 +254,35 @@ private struct ConfirmRestoreSheet: View {
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
+
+                VStack(alignment: .leading, spacing: 8) {
+                    ForEach(RestoreMode.allCases) { m in
+                        Button {
+                            mode = m
+                            Haptics.select()
+                        } label: {
+                            HStack(spacing: 10) {
+                                Image(systemName: mode == m ? "largecircle.fill.circle" : "circle")
+                                    .font(.body)
+                                    .foregroundStyle(Theme.accent)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(m == .fresh ? "Start fresh" : "Continue")
+                                        .font(.subheadline.weight(.semibold))
+                                    Text(m == .fresh
+                                         ? "Every contact goes back to pending for a clean re-run."
+                                         : "Keep the \(loggedCount) logged outcome\(loggedCount == 1 ? "" : "s") and notes; pick up where the session left off.")
+                                        .font(.caption)
+                                        .foregroundStyle(.secondary)
+                                }
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .tint(Theme.accent)
+                    }
+                }
+                .themedCard()
             }
             .padding()
             .navigationTitle("Restore")
@@ -252,13 +293,13 @@ private struct ConfirmRestoreSheet: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Restore") {
-                        model.restoreHistory(session)
+                        model.restoreHistory(session, fresh: mode == .fresh)
                         dismiss()
                     }
                     .buttonStyle(.borderedProminent)
                 }
             }
         }
-        .presentationDetents([.medium])
+        .presentationDetents([.medium, .large])
     }
 }

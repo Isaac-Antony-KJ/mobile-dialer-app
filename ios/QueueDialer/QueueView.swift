@@ -9,6 +9,7 @@ struct QueueView: View {
     @State private var textReport: ReportFile?
     @State private var csvReport: ReportFile?
     @State private var search = ""
+    @State private var editing: QueueItem?
 
     var body: some View {
         TabRoot {
@@ -22,6 +23,31 @@ struct QueueView: View {
                         Section {
                             ForEach(filtered, id: \.item.id) { index, item in
                                 row(index: index, item: item)
+                                    .contextMenu {
+                                        Button("Edit", systemImage: "pencil") { editing = item }
+                                        Button("Delete", systemImage: "trash", role: .destructive) {
+                                            model.deleteQueueItem(id: item.id)
+                                        }
+                                    }
+                                    .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                                        Button { editing = item } label: {
+                                            Label("Edit", systemImage: "pencil")
+                                        }
+                                        .tint(Theme.accent)
+                                        Button { model.deleteQueueItem(id: item.id) } label: {
+                                            Label("Delete", systemImage: "trash")
+                                        }
+                                        .tint(Theme.error)
+                                    }
+                            }
+                            // Index-based actions are only offered when the
+                            // rows are the whole queue; a filter means the
+                            // row positions are no longer real indices.
+                            .onMove { from, to in
+                                if !isFiltered { model.moveQueueItems(fromOffsets: from, toDestination: to) }
+                            }
+                            .onDelete { offsets in
+                                if !isFiltered { model.deleteQueueItems(at: offsets) }
                             }
                         }
                     }
@@ -33,6 +59,11 @@ struct QueueView: View {
             .navigationTitle("Queue (\(model.queue.count))")
             .toolbar {
                 if !model.queue.isEmpty {
+                    if !isFiltered {
+                        ToolbarItem(placement: .topBarLeading) {
+                            EditButton()
+                        }
+                    }
                     ToolbarItem(placement: .navigationBarTrailing) {
                         Menu {
                             Button("Export report (.txt)", systemImage: "doc.text") {
@@ -52,6 +83,7 @@ struct QueueView: View {
             }
             .sheet(item: $textReport) { file in ShareView(url: file.url, title: "Session report (txt)") }
             .sheet(item: $csvReport) { file in ShareView(url: file.url, title: "Session report (csv)") }
+            .sheet(item: $editing) { item in EditContactSheet(item: item) }
         }
     }
 
@@ -67,6 +99,11 @@ struct QueueView: View {
             let hay = (item.name.lowercased() + " " + item.phone.lowercased())
             return hay.contains(q) ? (index: index, item: item) : nil
         }
+    }
+
+    /// Row positions only equal real queue indices when no filter is active.
+    private var isFiltered: Bool {
+        !search.trimmingCharacters(in: .whitespaces).isEmpty
     }
 
     private func row(index: Int, item: QueueItem) -> some View {
@@ -124,6 +161,69 @@ struct QueueView: View {
             .appendingPathComponent("call-session-report.\(ext)")
         guard (try? text.write(to: url, atomically: true, encoding: .utf8)) != nil else { return nil }
         return url
+    }
+}
+
+/// Edit one queue contact in place: name, phone, outcome, note. Outcome or
+/// note changes are undoable (the model pushes the previous value first);
+/// name/phone are plain text edits.
+private struct EditContactSheet: View {
+    let item: QueueItem
+    @EnvironmentObject var model: AppModel
+    @Environment(\.dismiss) private var dismiss
+    @State private var name: String
+    @State private var phone: String
+    @State private var status: QueueItem.Status
+    @State private var note: String
+
+    init(item: QueueItem) {
+        self.item = item
+        _name = State(initialValue: item.name)
+        _phone = State(initialValue: item.phone)
+        _status = State(initialValue: item.status)
+        _note = State(initialValue: item.note)
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("Contact") {
+                    TextField("Name", text: $name)
+                        .textInputAutocapitalization(.words)
+                    TextField("Phone", text: $phone)
+                        .keyboardType(.phonePad)
+                        .autocorrectionDisabled()
+                }
+                Section("Outcome") {
+                    Picker("Status", selection: $status) {
+                        ForEach(QueueItem.Status.allCases) { s in
+                            Label(s.displayName, systemImage: s.symbol).tag(s)
+                        }
+                    }
+                    TextField("Note (optional)", text: $note)
+                }
+            }
+            .navigationTitle("Edit contact")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Save") {
+                        model.editQueueItem(
+                            id: item.id,
+                            name: name.trimmingCharacters(in: .whitespaces),
+                            phone: phone.trimmingCharacters(in: .whitespaces),
+                            status: status,
+                            note: note.trimmingCharacters(in: .whitespaces)
+                        )
+                        dismiss()
+                    }
+                }
+            }
+        }
+        .presentationDetents([.medium, .large])
     }
 }
 

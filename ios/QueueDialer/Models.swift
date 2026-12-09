@@ -76,6 +76,14 @@ extension QueueItem {
 
     var isLogged: Bool { status != .pending }
     var isDone: Bool { isLogged || status == .skipped }
+
+    /// A copy reset for a new run: pending status, empty note, same identity.
+    func resetForNewRun() -> QueueItem {
+        var c = self
+        c.status = .pending
+        c.note = ""
+        return c
+    }
 }
 
 /// A saved group of queue items. Mirrors `SavedGroup`.

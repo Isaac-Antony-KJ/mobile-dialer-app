@@ -37,12 +37,15 @@ final class AppModel: ObservableObject {
     /// resume (so the UI can ask Face ID) or nil.
     var pendingResume: Store.ResumeSession? { store.loadSession() }
 
-    /// Load a fresh queue and enter `ready`.
+    /// Load a fresh queue and enter `ready`. The cursor lands on the first
+    /// item still pending, so a restored queue with already-logged outcomes
+    /// never opens on a finished contact. If every item is already logged,
+    /// the session opens completed instead of stranded on a done contact.
     func start(queue: [QueueItem]) {
         guard !queue.isEmpty else { return }
         self.queue = queue
-        currentIndex = 0
-        phase = .ready
+        currentIndex = queue.firstIndex(where: { $0.status == .pending }) ?? 0
+        phase = queue.contains { $0.status == .pending } ? .ready : .completed
         undoStack = []
         elapsed = 0
         isRunning = false
@@ -51,11 +54,31 @@ final class AppModel: ObservableObject {
 
     func resume(_ s: Store.ResumeSession) {
         queue = s.queue
-        currentIndex = min(max(0, s.currentIndex), max(0, s.queue.count - 1))
+        let saved = s.currentIndex
+        currentIndex = min(max(0, saved), max(0, s.queue.count - 1))
         undoStack = s.history
         elapsed = s.elapsedBeforePause
         phase = .ready
         isRunning = false
+        // A resumed cursor can point at a finished contact; skip forward to
+        // the next pending one (the original position if none remain).
+        currentIndex = nextPendingIndex(from: currentIndex, allowStart: true) ?? saved
+        persist()
+    }
+
+    /// The next pending item walking forward from `startIndex` (wrapping).
+    /// `allowStart` includes the starting position itself, so a cursor that
+    /// already sits on a pending item stays put.
+    private func nextPendingIndex(from startIndex: Int, allowStart: Bool) -> Int? {
+        guard !queue.isEmpty else { return nil }
+        let offset = allowStart ? 0 : 1
+        var i = (startIndex + offset) % queue.count
+        var hops = 0
+        while queue[i].status != .pending && hops < queue.count {
+            i = (i + 1) % queue.count
+            hops += 1
+        }
+        return queue[i].status == .pending ? i : nil
     }
 
     func discardSession() {
@@ -105,21 +128,15 @@ final class AppModel: ObservableObject {
         }
     }
 
-    /// Advance to the next pending item (wrap-around), like the Android cursor
-    /// after a call ends.
+    /// Advance to the next **pending** item (wrap-around). One logged
+    /// outcome only moves the cursor — it never ends the session. The phase
+    /// becomes `.completed` only once no pending contact remains anywhere.
     func advance() {
         guard !queue.isEmpty else { return }
         Haptics.select()
-        let start = currentIndex
-        var i = (start + 1) % queue.count
-        var hops = 0
-        while queue[i].status == .pending && hops < queue.count {
-            i = (i + 1) % queue.count
-            hops += 1
-        }
-        // If every item is already done, land on the last item's successor.
-        currentIndex = i
-        if i == start { // nothing pending anywhere
+        if let i = nextPendingIndex(from: currentIndex, allowStart: false) {
+            currentIndex = i
+        } else {
             phase = .completed
         }
         persist()
@@ -160,13 +177,108 @@ final class AppModel: ObservableObject {
     func undo() {
         guard let last = undoStack.popLast() else { return }
         let status = QueueItem.Status(rawValue: last.s) ?? .pending
+        guard queue.indices.contains(last.i) else { return }
         if last.t == "STATUS" {
             queue[last.i].status = status
             queue[last.i].note = last.n
         } else {
             queue[last.i].note = last.n
         }
+        // The undone log brings the contact back to life: if the session had
+        // declared completion, reopen it on that contact.
         currentIndex = last.i
+        if phase == .completed { phase = .ready }
+        persist()
+    }
+
+    // MARK: - Queue editing
+
+    /// Edit one queue item in place (fields + status). Editing an outcome is
+    /// undoable exactly like logging one — the previous status/note is pushed
+    /// to the undo stack first.
+    func editQueueItem(id: UUID, name: String, phone: String,
+                       status: QueueItem.Status, note: String) {
+        guard let i = queue.firstIndex(where: { $0.id == id }) else { return }
+        // Only outcome changes are undoable; text edits to name/phone are not.
+        if queue[i].status != status || queue[i].note != note {
+            undoStack.append(LiveSession.HistoryRow(i: i, s: queue[i].status.rawValue,
+                                                    n: queue[i].note, t: "STATUS"))
+        }
+        queue[i].name = name
+        queue[i].phone = phone
+        queue[i].status = status
+        queue[i].note = note
+        if phase == .completed && status == .pending { phase = .ready }
+        Haptics.outcome()
+        persist()
+    }
+
+    /// Remove one item. Undo rows are absolute-index snapshots, so the stack
+    /// is remapped after deletion; the cursor shifts with the surviving items
+    /// (a delete before it steps back, deleting it keeps the slot — now the
+    /// next contact — unless it was the last, in which case step back one).
+    func deleteQueueItem(id: UUID) {
+        guard let i = queue.firstIndex(where: { $0.id == id }) else { return }
+        if i < currentIndex {
+            currentIndex -= 1
+        } else if i == currentIndex && i == queue.count - 1 {
+            currentIndex = max(0, i - 1)
+        }
+        queue.remove(at: i)
+        undoStack = undoStack.compactMap { row in
+            if row.i < i { return row }
+            if row.i == i { return nil }
+            var r = row; r.i -= 1; return r
+        }
+        if queue.isEmpty {
+            phase = .idle
+            undoStack = []
+            store.clearSession()
+            return
+        }
+        if phase == .completed {
+            phase = queue.contains { $0.status == .pending } ? .ready : .completed
+        }
+        Haptics.select()
+        persist()
+    }
+
+    /// Index-set deletion used by row swipes (only offered unfiltered, where
+    /// row indices are the real queue indices).
+    func deleteQueueItems(at offsets: IndexSet) {
+        let ids = offsets.compactMap { $0 < queue.count ? queue[$0].id : nil }
+        for id in ids { deleteQueueItem(id: id) }
+    }
+
+    /// Move items within the queue (only used unfiltered, so offsets are real
+    /// indices). The cursor and the undo stack follow by index remap.
+    func moveQueueItems(fromOffsets: IndexSet, toDestination: Int) {
+        guard !queue.isEmpty, toDestination <= queue.count, !fromOffsets.isEmpty else { return }
+        let moved = fromOffsets.sorted()
+        var newQueue = queue
+        newQueue.move(fromOffsets: moved, toOffset: toDestination)
+
+        /// Where a pre-move index lands after `move`. `toDestination` is in
+        /// the original coordinate space (up to `count`); the block is
+        /// inserted at `toDestination` minus the moved items that sat before
+        /// it. Moved items keep their order starting there; unmoved items
+        /// shift around the block.
+        let insertAt = toDestination - moved.filter { $0 < toDestination }.count
+        func remap(_ index: Int) -> Int {
+            if let p = moved.firstIndex(of: index) {
+                return insertAt + p
+            }
+            let q = index - moved.filter { $0 < index }.count
+            return q < insertAt ? q : q + moved.count
+        }
+
+        queue = newQueue
+        currentIndex = remap(currentIndex)
+        if !queue.indices.contains(currentIndex) {
+            currentIndex = min(max(0, currentIndex), max(0, queue.count - 1))
+        }
+        // Undo rows are absolute-index snapshots; remap them with the move.
+        undoStack = undoStack.map { var r = $0; r.i = remap(r.i); return r }
         persist()
     }
 
@@ -185,7 +297,9 @@ final class AppModel: ObservableObject {
     }
 
     func applyGroup(_ group: SavedGroup) {
-        start(queue: group.items.map { $0 })
+        // A group is a reusable contact list: applying it always starts a
+        // clean run, with every contact back to pending.
+        start(queue: group.items.map { $0.resetForNewRun() })
     }
 
     func deleteGroup(_ group: SavedGroup) {
@@ -214,8 +328,12 @@ final class AppModel: ObservableObject {
         phase = .completed
     }
 
-    func restoreHistory(_ session: HistorySession) {
-        start(queue: session.items.map { $0 })
+    /// Bring a finished session back into the live queue. `fresh` resets
+    /// every contact to pending (a clean re-run); otherwise the logged
+    /// outcomes and notes are kept and the cursor opens on the first
+    /// contact that still needs calling.
+    func restoreHistory(_ session: HistorySession, fresh: Bool) {
+        start(queue: session.items.map { fresh ? $0.resetForNewRun() : $0 })
     }
 
     func deleteHistory(_ session: HistorySession) {

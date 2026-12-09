@@ -64,7 +64,10 @@ struct ImportView: View {
 
                 Section {
                     TextEditor(text: $pastedText)
-                        .frame(minHeight: 88, maxHeight: 220)
+                        // A fixed height keeps the List's keyboard-avoidance
+                        // pass stable: a variable row height inside a List
+                        // makes the keyboard jump while typing/pasting.
+                        .frame(height: 140)
                         .font(.body.monospaced())
                         .autocorrectionDisabled()
                         .scrollContentBackground(.hidden)
@@ -86,6 +89,9 @@ struct ImportView: View {
                 }
             }
             .themedList()
+            // Drag down anywhere to dismiss the keyboard without hunting
+            // for the return key (the phone pad has none).
+            .scrollDismissesKeyboard(.interactively)
             .navigationTitle("Import")
             .fileImporter(isPresented: $showFileImporter, allowedContentTypes: [.commaSeparatedText, .spreadsheet, .zip]) { result in
                 handleFile(result)
