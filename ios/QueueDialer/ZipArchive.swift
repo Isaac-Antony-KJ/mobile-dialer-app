@@ -39,7 +39,7 @@ struct ZipArchive {
             let name = String(decoding: bytes[(off + 46) ..< (off + 46 + nameLen)], as: UTF8.self)
 
             if !name.hasSuffix("/") {
-                if let payload = extract(bytes: bytes, localOff: localOff, compression: compression, compressedSize: compressedSize) {
+                if let payload = Self.extract(bytes: bytes, localOff: localOff, compression: compression, compressedSize: compressedSize) {
                     files[name] = payload
                 }
             }
@@ -50,7 +50,7 @@ struct ZipArchive {
 
     func data(named name: String) -> Data? { files[name] }
 
-    private func extract(bytes: [UInt8], localOff: Int, compression: Int, compressedSize: Int) -> Data? {
+    private static func extract(bytes: [UInt8], localOff: Int, compression: Int, compressedSize: Int) -> Data? {
         // Local file header: name length (local+26) + extra length (local+28)
         // precede the data.
         let nameLen = Int(u16(bytes, localOff + 26))
@@ -73,7 +73,7 @@ struct ZipArchive {
     /// Inflate a raw-deflate (ZIP method 8) payload with the system zlib.
     /// Raw streams carry no zlib header, so `inflateInit2_` is called with
     /// `windowBits = -15` and the output buffer is grown until the stream ends.
-    private func inflateRawDeflate(_ compressed: Data) -> Data? {
+    private static func inflateRawDeflate(_ compressed: Data) -> Data? {
         var input = [UInt8](compressed)
         guard !input.isEmpty else { return Data() }
 
@@ -140,10 +140,10 @@ struct ZipArchive {
     }
 
     // Little-endian helpers.
-    private func u16(_ b: [UInt8], _ p: Int) -> UInt16 {
+    private static func u16(_ b: [UInt8], _ p: Int) -> UInt16 {
         UInt16(b[p]) | UInt16(b[p + 1]) << 8
     }
-    private func u32(_ b: [UInt8], _ p: Int) -> UInt32 {
+    private static func u32(_ b: [UInt8], _ p: Int) -> UInt32 {
         UInt32(b[p]) | UInt32(b[p + 1]) << 8 | UInt32(b[p + 2]) << 16 | UInt32(b[p + 3]) << 24
     }
 
@@ -233,7 +233,7 @@ enum XLSXParser {
                 let rowNum = row
                 cellColumn = nil; isShared = false; cellValue = nil; capturing = false
                 guard let col, rowNum > 0 else { return }
-                let resolved: String
+                var resolved: String
                 if isShared, let v = cellValue, let idx = Int(v) {
                     resolved = idx < shared.count ? shared[idx] : ""
                 } else {
